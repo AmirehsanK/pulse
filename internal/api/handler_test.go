@@ -11,7 +11,7 @@ import (
 
 func TestHealth(t *testing.T) {
 	rec := httptest.NewRecorder()
-	api.NewHandler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/health", nil))
+	api.NewHandler(nil, nil).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/health", nil))
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("GET /health returned %d, want 200", rec.Code)
@@ -30,7 +30,7 @@ func TestHealth(t *testing.T) {
 
 func TestHealthRejectsPost(t *testing.T) {
 	rec := httptest.NewRecorder()
-	api.NewHandler().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/health", nil))
+	api.NewHandler(nil, nil).ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/health", nil))
 
 	if rec.Code != http.StatusMethodNotAllowed {
 		t.Errorf("POST /health returned %d, want 405", rec.Code)

@@ -2,31 +2,15 @@
 
 Pulse is a self-hosted uptime monitor for personal websites and APIs. When a service fails repeatedly, Pulse will open one incident, send one alert, and let you know when it recovers.
 
-**Project status — Early development.** The local Go API serves a health check. The monitor state machine runs in memory and the offline design guide uses sample data. PostgreSQL migrations are ready. Connecting the API to storage, running live probes and delivering alerts are upcoming work.
+**Project status — Early development.** The Go API stores monitor settings in PostgreSQL and exposes check history. The worker and notifier are placeholders. New monitors stay Unknown until a worker records a result. The offline design guide uses sample data.
 
 ![Pulse design guide showing a recovered checkout API, recent checks, and color tokens](docs/design-system.png)
 
-## Run the Go API
+## Run Pulse locally
 
-Use Go 1.26.0 or later. From the repository root, build all three commands, run the tests and start the API.
+Use Go 1.26.0 or later and Docker Compose. From the repository root, run `go build ./...` and `go test ./...`. To try just the health probe, run `go run ./cmd/api` without `POSTGRES_PASSWORD` and request `curl -i http://127.0.0.1:8080/health`. The process returns HTTP 200 while monitor routes return 503 until configured.
 
-```sh
-go build ./...
-go test ./...
-go run ./cmd/api
-```
-
-In another terminal, check that the API responds.
-
-```sh
-curl -i http://127.0.0.1:8080/health
-```
-
-Expect HTTP 200 and `{"status":"ok"}`. This checks only the API process. No database or credentials are required. Press Ctrl+C in the first terminal to stop it.
-
-The other two commands, `go run ./cmd/worker` and `go run ./cmd/notifier`, each print a placeholder message and exit.
-
-## Start the development database
+### Start the development database
 
 Use Docker Compose with a running Docker engine. On a fresh checkout, copy [`.env.example`](.env.example) to `.env` and set `POSTGRES_PASSWORD` to a new local password. Git ignores `.env`. Keep your existing file if you have one.
 
@@ -42,6 +26,45 @@ PostgreSQL 17 listens on `127.0.0.1:5433` by default. Change `PULSE_DB_PORT` in 
 Copy the migration files again before running new migrations or after recreating the container. This keeps local setup independent of Docker Desktop folder sharing.
 
 The [migration runner](migrations/apply.sql) records applied versions and skips them on subsequent runs. Add each new numbered SQL file to the runner in order, leaving released migrations unchanged. The SQL tests use a transaction and roll back their fixtures. Run `docker compose down` to stop the service and keep the named volume.
+
+### Start the API
+
+Export the values from your local, shell-compatible `.env` file and choose the exact web origins you want to monitor. Only source a file you have reviewed. The API listens on loopback and has no authentication. Keep it local.
+
+```sh
+set -a
+. ./.env
+set +a
+export PULSE_ALLOWED_ORIGINS=https://checkout.example.com
+go run ./cmd/api
+```
+
+The example origin is for trying the API. For your own targets, set a comma-separated list such as `https://api.example.com,http://127.0.0.1:9000`. Scheme, hostname and explicit port must match. URLs may include paths and query strings. Credentials and fragments are rejected. An empty list permits no new targets. The API stores the URL without contacting it.
+
+### Try the monitor API
+
+In a second terminal, create a monitor and copy its returned UUID into `id`.
+
+```sh
+base=http://127.0.0.1:8080/api/v1/monitors
+curl -i "$base" -H 'Content-Type: application/json' \
+  -d '{"name":"Checkout API","url":"https://checkout.example.com/health"}'
+
+id=REPLACE_WITH_UUID
+curl "$base"
+curl "$base/$id"
+curl -X PATCH "$base/$id" -H 'Content-Type: application/json' -d '{"interval_seconds":45}'
+curl -X POST "$base/$id/pause"
+curl -X POST "$base/$id/resume"
+curl "$base/$id/checks?limit=10"
+```
+
+- **Create and edit.** Defaults are a 30-second interval, a 5-second timeout, HTTP 200 and a failure threshold of 3. Use positive integers and keep the timeout shorter than the interval. PATCH validates the merged configuration and preserves omitted fields.
+- **Pause and resume.** Pausing retires an outstanding job. Resuming a paused monitor makes it due immediately. Both operations are safe to repeat and preserve an open incident.
+- **History.** Results are newest job first. Use `limit` from 1 to 100 (default 50). Pass the returned `next_before` as `before` on the next request. A null cursor marks the final page. An empty history returns `{"checks":[],"next_before":null}`.
+- **Delete.** `curl -i -X DELETE "$base/$id"` permanently removes the monitor, jobs, observations, incidents and alerts. Success returns HTTP 204.
+
+See the [OpenAPI contract](contracts/openapi.yaml) for all request and response types, including timeout and stale examples. Invalid input returns 400. A well-formed UUID with no matching monitor returns 404.
 
 ### Scheduling and incident storage
 
@@ -60,7 +83,7 @@ go build ./...
 go test ./...
 ```
 
-A separate PostgreSQL job starts Compose on a fresh runner, applies migrations, recreates the container with its original volume, reapplies migrations and runs the SQL tests.
+A separate PostgreSQL job starts Compose on a fresh runner, applies migrations, recreates the container with its original volume, reapplies migrations and runs the SQL and API integration tests. To include the PostgreSQL tests locally, set `PULSE_TEST_DATABASE_URL` to a separate migrated test database and run `go test -count=1 -v ./internal/api`. The integration test skips when the variable is unset.
 
 ## Try the preview
 
@@ -116,7 +139,7 @@ The API owns monitor state. It records each check, updates the incident, and que
 - [x] Set up the Go module, three service entry points and a tested local health endpoint.
 - [x] Write Go tests for the outage sequence above, including duplicate check results.
 - [x] Add versioned PostgreSQL migrations and test scheduling and data constraints.
-- [ ] Add API endpoints for monitor creation and check history.
+- [x] Add monitor management and paginated check history endpoints.
 - [ ] Run an HTTP worker against a local test endpoint that can switch between 200 and 503.
 - [ ] Deliver opening and recovery alerts to Discord.
 - [x] Run Go formatting, vet, build and tests in GitHub Actions.

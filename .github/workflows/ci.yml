@@ -37,7 +37,7 @@ jobs:
         run: go test ./...
 
   database:
-    name: PostgreSQL migrations
+    name: PostgreSQL and monitor API
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -61,6 +61,14 @@ jobs:
           docker compose cp migrations/. db:/migrations
           docker compose exec -T db psql -X -U pulse -d pulse -f /migrations/apply.sql
           docker compose exec -T db psql -X -U pulse -d pulse < tests/database/monitoring.sql
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Exercise the HTTP API against PostgreSQL
+        env:
+          PULSE_TEST_DATABASE_URL: postgres://pulse:pulse-ci-only@127.0.0.1:5433/pulse?sslmode=disable
+        run: go test -count=1 -v -run '^TestMonitorAPI$' ./internal/api
       - name: Show database logs on failure
         if: failure()
         run: docker compose logs db
