@@ -2,7 +2,7 @@
 
 Pulse is a self-hosted uptime monitor for personal websites and APIs. When a service fails repeatedly, Pulse will open one incident, send one alert, and let you know when it recovers.
 
-**Project status — Early development.** The Go worker checks trusted HTTP endpoints. The API records observations in PostgreSQL, tracks incidents and queues Discord notifications. Delivery is planned in [#9](https://github.com/AmirehsanK/pulse/issues/9).
+**Project status — Early development.** The Go worker checks trusted HTTP endpoints. The API records observations in PostgreSQL, tracks incidents and queues Discord notifications. A separate notifier delivers opening and recovery alerts to Discord.
 
 ![Pulse design guide showing a recovered checkout API, recent checks, and color tokens](docs/design-system.png)
 
@@ -101,6 +101,20 @@ Two consecutive failures open one incident. The next success resolves it. In tim
 - Each worker process handles up to four jobs by default, including claims and submissions. Idle slots wait one second before polling again. Ctrl+C cancels active work.
 - The worker validates the origin on each lease, makes a direct GET without following redirects and measures time to response headers. A matching status counts as success. If an origin is missing from the worker list, the worker logs the rejection and leaves the lease to expire without recording downtime.
 - The worker makes up to three submission attempts for network errors, HTTP 408, 429 or 5xx. Each attempt reuses the same job ID, token and observation. Lease expiry stops the work. A later claimant can probe again.
+
+### Deliver alerts to Discord
+
+Apply the migrations above, then run the notifier in its own terminal with `PULSE_DISCORD_WEBHOOK_URL` set through your environment or secret manager. Keep the URL private. Starting this process sends existing pending Discord alerts to the configured webhook. Leave it stopped to keep alerts queued locally.
+
+```sh
+go run ./cmd/notifier
+```
+
+The notifier requests [Discord delivery confirmation](https://docs.discord.com/developers/resources/webhook#execute-webhook) and disables mentions. Opening messages include the monitor name, UTC opening time and reason. Recovery messages show UTC resolution time and the duration since the first failed check. The webhook URL stays in the notifier process. Run `go test -race ./internal/notifier` to exercise a loopback webhook without Discord credentials.
+
+The API leases one alert for 30 seconds. Recovery waits for an opening alert to finish. Network errors, HTTP 408, 429 and 5xx schedule another attempt after 1, 2, 4 or 8 seconds. The notifier also observes [Discord's retry delay](https://docs.discord.com/developers/topics/rate-limits#exceeding-a-rate-limit). Other rejections and a fifth unsuccessful attempt mark the alert failed. An abandoned lease counts as an attempt.
+
+The notifier retries delivery reports separately. Confirmed rows stay sent. **External duplicates are possible** if Discord accepts a message but the acknowledgment is lost before Pulse records success. A later lease can send that message again.
 
 ### Claim a check manually
 
@@ -211,7 +225,7 @@ The API owns monitor state. It records each check, updates the incident, and que
 - [x] Lease due checks and reclaim expired jobs without duplicating them.
 - [x] Record results, expose incident history and queue opening and recovery alerts atomically.
 - [x] Run a bounded HTTP worker against a local endpoint that can return 200, 503 or time out.
-- [ ] Deliver opening and recovery alerts to Discord.
+- [x] Deliver opening and recovery alerts to Discord.
 - [x] Run Go formatting, vet, build and tests in GitHub Actions.
 - [ ] Package the local stack with Docker Compose and test the full outage scenario in CI.
 
