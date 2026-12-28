@@ -177,10 +177,10 @@ paths:
         content:
           application/json:
             schema:
+              type: object
+              required: [name, url]
               allOf:
                 - {$ref: '#/components/schemas/Config'}
-                - type: object
-                  required: [name, url]
             example:
               name: Checkout API
               url: https://checkout.example.com/health
@@ -460,10 +460,10 @@ components:
         lease_token: {type: string, format: uuid}
         lease_expires_at: {type: string, format: date-time}
         config:
+          type: object
+          required: [name, url, interval_seconds, timeout_seconds, expected_status, failure_threshold]
           allOf:
             - {$ref: '#/components/schemas/Config'}
-            - type: object
-              required: [name, url, interval_seconds, timeout_seconds, expected_status, failure_threshold]
     Monitor:
       type: object
       required: [id, name, url, interval_seconds, timeout_seconds, expected_status, failure_threshold, status, consecutive_failures, last_checked_at, last_http_status, latency_ms, active_incident_id, stale]
