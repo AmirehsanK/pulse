@@ -2,7 +2,7 @@
 
 Pulse is a self-hosted uptime monitor for personal websites and APIs. When a service fails repeatedly, Pulse will open one incident, send one alert, and let you know when it recovers.
 
-**Project status — Early development.** The local Go API serves a health check. The monitor state machine runs in memory and the offline design guide uses sample data. Live probes, storage and alerts are planned.
+**Project status — Early development.** The local Go API serves a health check. The monitor state machine runs in memory and the offline design guide uses sample data. PostgreSQL migrations are ready. Connecting the API to storage, running live probes and delivering alerts are upcoming work.
 
 ![Pulse design guide showing a recovered checkout API, recent checks, and color tokens](docs/design-system.png)
 
@@ -26,6 +26,26 @@ Expect HTTP 200 and `{"status":"ok"}`. This checks only the API process. No data
 
 The other two commands, `go run ./cmd/worker` and `go run ./cmd/notifier`, each print a placeholder message and exit.
 
+## Start the development database
+
+Use Docker Compose with a running Docker engine. On a fresh checkout, copy [`.env.example`](.env.example) to `.env` and set `POSTGRES_PASSWORD` to a new local password. Git ignores `.env`. Keep your existing file if you have one.
+
+```sh
+docker compose up -d --wait db
+docker compose exec -T db psql -X -U pulse -d pulse -f /migrations/apply.sql
+docker compose exec -T db psql -X -U pulse -d pulse < tests/database/monitoring.sql
+```
+
+PostgreSQL 17 listens on `127.0.0.1:5433` by default. Change `PULSE_DB_PORT` in `.env` if that port is in use. The database and user are both named `pulse`. The password initializes the volume on first startup. Editing `.env` later does not rotate it.
+
+The [migration runner](migrations/apply.sql) records applied versions and skips them on subsequent runs. Add each new numbered SQL file to the runner in order, leaving released migrations unchanged. The SQL tests use a transaction and roll back their fixtures. Run `docker compose down` to stop the service and keep the named volume.
+
+### Scheduling and incident storage
+
+- `due_monitors` selects enabled monitors due now with no unfinished job. An expired lease should be reclaimed on the existing job so retries keep the original ID.
+- `check_results` accepts one observation per job. A never-checked monitor has no result row. A timeout has no HTTP status.
+- `incidents` allows one unresolved incident per monitor. `notifications` allows one row per incident, event type and channel, so a recovery can follow an opening alert.
+
 ## Continuous integration
 
 [GitHub Actions](https://github.com/AmirehsanK/pulse/actions/workflows/ci.yml) checks every pull request and push to `main` using the Go version in `go.mod`. To reproduce the Go checks locally, run the following from the repository root. The formatting check should print no filenames.
@@ -36,6 +56,8 @@ go vet ./...
 go build ./...
 go test ./...
 ```
+
+A separate PostgreSQL job starts Compose on a fresh runner, applies migrations, recreates the container with its original volume, reapplies migrations and runs the SQL tests.
 
 ## Try the preview
 
@@ -90,7 +112,8 @@ The API owns monitor state. It records each check, updates the incident, and que
 - [x] Build an offline design guide and define monitor states.
 - [x] Set up the Go module, three service entry points and a tested local health endpoint.
 - [x] Write Go tests for the outage sequence above, including duplicate check results.
-- [ ] Add PostgreSQL migrations and API endpoints for monitor creation and check history.
+- [x] Add versioned PostgreSQL migrations and test scheduling and data constraints.
+- [ ] Add API endpoints for monitor creation and check history.
 - [ ] Run an HTTP worker against a local test endpoint that can switch between 200 and 503.
 - [ ] Deliver opening and recovery alerts to Discord.
 - [x] Run Go formatting, vet, build and tests in GitHub Actions.

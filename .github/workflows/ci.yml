@@ -35,3 +35,33 @@ jobs:
         run: go build ./...
       - name: Test
         run: go test ./...
+
+  database:
+    name: PostgreSQL migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      POSTGRES_PASSWORD: pulse-ci-only
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Start PostgreSQL and migrate a fresh volume
+        run: |
+          docker compose up -d --wait db
+          docker compose exec -T db psql -X -U pulse -d pulse -f /migrations/apply.sql
+      - name: Recreate the container and verify persistent data
+        run: |
+          docker compose down
+          docker compose up -d --wait db
+          docker compose exec -T db psql -X -U pulse -d pulse -c 'TABLE schema_migrations'
+      - name: Reapply migrations and test scheduling and constraints
+        run: |
+          docker compose exec -T db psql -X -U pulse -d pulse -f /migrations/apply.sql
+          docker compose exec -T db psql -X -U pulse -d pulse < tests/database/monitoring.sql
+      - name: Show database logs on failure
+        if: failure()
+        run: docker compose logs db
+      - name: Remove the disposable CI database
+        if: always()
+        run: docker compose down --volumes
