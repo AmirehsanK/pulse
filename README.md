@@ -189,6 +189,34 @@ curl "$base/$id/incidents"
 - `check_results` accepts one observation per job. A never-checked monitor has no result row. A timeout has no HTTP status.
 - `incidents` allows one unresolved incident per monitor. `notifications` allows one row per incident, event type and channel, so a recovery can follow an opening alert.
 
+## Run the web app
+
+The [Next.js workspace](web/) has a monitor preview at [127.0.0.1:3000](http://127.0.0.1:3000). Switch between a never-checked monitor, a timeout and a stale success. Expand the JSON to inspect the sample. All examples come from [OpenAPI](contracts/openapi.yaml), so you can run this preview without the Go services.
+
+Use Node.js 26.x with npm. [web/.nvmrc](web/.nvmrc) pins the version used in CI. From the repository root, run the following commands. With nvm, run `nvm install` after entering `web/`.
+
+```sh
+cd web
+npm ci
+npm run dev
+```
+
+Stop the dev server with Ctrl+C. From `web/`, run the same checks as CI and optionally start the production build.
+
+```sh
+npm run api:check
+npm run typecheck
+npm test
+npm run build
+npm start
+```
+
+### Update the TypeScript contract
+
+Edit `contracts/openapi.yaml` and run `npm run api:generate` in `web/`. Commit the schema and example changes with the generated [types](web/lib/schema.d.ts) and [fixtures](web/lib/fixtures.ts). The generator uses the locked dependencies and the local YAML file. `npm run api:check` compares both outputs without writing files and fails if either is missing or different.
+
+Use the [monitor types](web/lib/api.ts) for API data. Type checking verifies the sample requests and responses, including optional settings, nullable fields and history cursors. The tests use the Node test runner to check how the examples describe monitor states and incidents.
+
 ## Continuous integration
 
 [GitHub Actions](https://github.com/AmirehsanK/pulse/actions/workflows/ci.yml) checks every pull request and push to `main` using the Go version in `go.mod`. To reproduce the Go checks locally, run the following from the repository root. The formatting check should print no filenames.
@@ -200,9 +228,9 @@ go build ./...
 go test -race ./...
 ```
 
-The Compose job runs the same outage test as the quickstart, prints service status and logs on failure, and tears down the demo. A separate PostgreSQL job starts Compose on a fresh runner, applies migrations, recreates the container with its original volume, reapplies migrations and runs the SQL and API integration tests. To include the PostgreSQL tests locally, set `PULSE_TEST_DATABASE_URL` to a separate, empty migrated test database and run `go test -count=1 -v ./internal/api`. Integration tests skip when the variable is unset. The claim and result tests require an empty monitor list because they claim any available job.
+The web job uses the npm lockfile to check generated files, TypeScript, fixture tests and the production build. The Compose job runs the same outage test as the quickstart, prints service status and logs on failure, and tears down the demo. A separate PostgreSQL job starts Compose on a fresh runner, applies migrations, recreates the container with its original volume, reapplies migrations and runs the SQL and API integration tests. To include the PostgreSQL tests locally, set `PULSE_TEST_DATABASE_URL` to a separate, empty migrated test database and run `go test -count=1 -v ./internal/api`. Integration tests skip when the variable is unset. The claim and result tests require an empty monitor list because they claim any available job.
 
-## Try the preview
+## Try the offline design guide
 
 1. Download the repository as a ZIP and extract it, or clone it with the GitHub CLI.
 
