@@ -48,6 +48,16 @@ func New(threshold int) (*Monitor, error) {
 	return &Monitor{threshold: threshold, status: Unknown}, nil
 }
 
+// Restore rehydrates the state locked by a result transaction.
+func Restore(threshold int, status Status, failures int, open bool, lastJob uint64) (*Monitor, error) {
+	m, err := New(threshold)
+	if err != nil {
+		return nil, err
+	}
+	m.status, m.failures, m.open, m.lastJob = status, failures, open, lastJob
+	return m, nil
+}
+
 func (m *Monitor) Status() Status           { return m.status }
 func (m *Monitor) ConsecutiveFailures() int { return m.failures }
 func (m *Monitor) IncidentOpen() bool       { return m.open }
@@ -73,7 +83,7 @@ func (m *Monitor) Observe(job uint64, outcome Outcome) Event {
 		}
 	case Failure, Timeout:
 		m.failures++
-		if m.failures < m.threshold {
+		if !m.open && m.failures < m.threshold {
 			m.status = Degraded
 			return NoEvent
 		}

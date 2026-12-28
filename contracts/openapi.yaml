@@ -52,6 +52,56 @@ paths:
         '204': {description: No available job. Back off before retrying.}
         '503': {$ref: '#/components/responses/Error'}
         default: {$ref: '#/components/responses/Error'}
+  /internal/v1/checks/{job}/result:
+    post:
+      operationId: submitCheckResult
+      summary: Commit a leased observation and any incident and notification changes
+      description: |
+        Send the original job ID and lease token. An identical retry is acknowledged
+        without applying the observation a second time. The database supplies the
+        check timestamp. The request size limit is 16 KiB.
+      parameters:
+        - name: job
+          in: path
+          required: true
+          schema: {type: integer, format: int64, minimum: 1}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Result'}
+            examples:
+              unavailable:
+                value:
+                  lease_token: 98cf8c33-e553-42dc-9688-67c4cd860e93
+                  outcome: failure
+                  http_status: 503
+                  latency_ms: 40
+              deadline:
+                value:
+                  lease_token: 98cf8c33-e553-42dc-9688-67c4cd860e93
+                  outcome: timeout
+                  error_message: Request deadline exceeded
+              healthy:
+                value:
+                  lease_token: 98cf8c33-e553-42dc-9688-67c4cd860e93
+                  outcome: success
+                  http_status: 200
+                  latency_ms: 17
+      responses:
+        '204': {description: Observation committed or matching result already recorded}
+        '400': {$ref: '#/components/responses/Error'}
+        '409':
+          description: Unknown job, inactive or replaced lease, or different observation for a completed job
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error: {type: string}
+        '503': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
   /api/v1/monitors:
     get:
       operationId: listMonitors
@@ -248,6 +298,30 @@ paths:
         '400': {$ref: '#/components/responses/Error'}
         '404': {$ref: '#/components/responses/Error'}
         default: {$ref: '#/components/responses/Error'}
+  /api/v1/monitors/{id}/incidents:
+    parameters:
+      - {$ref: '#/components/parameters/ID'}
+    get:
+      operationId: listIncidents
+      summary: List open and resolved incidents in descending detection order
+      responses:
+        '200':
+          description: All incidents for the monitor, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Incident'}
+              example:
+                - id: 3594d957-e3b4-4a05-acf3-1ad9c4a99fd7
+                  monitor_id: a171cd2b-f496-4901-afcc-7573a21c5b40
+                  first_failure_at: '2026-01-01T12:00:30Z'
+                  opened_at: '2026-01-01T12:01:30Z'
+                  resolved_at: '2026-01-01T12:02:30Z'
+                  reason: HTTP 503
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
   /api/v1/monitors/{id}/checks:
     parameters:
       - {$ref: '#/components/parameters/ID'}
@@ -356,6 +430,30 @@ components:
         stale:
           type: boolean
           description: A non-paused monitor has a previous result and its next check is overdue by more than one interval plus the timeout.
+    Result:
+      type: object
+      additionalProperties: false
+      required: [lease_token, outcome]
+      description: |
+        Success requires the configured HTTP status and no error message.
+        Failure requires a different HTTP status or a transport error message.
+        A timeout has no HTTP status. Omit missing measurements or use null.
+      properties:
+        lease_token: {type: string, format: uuid}
+        outcome: {type: string, enum: [success, failure, timeout]}
+        http_status: {type: integer, minimum: 100, maximum: 599, nullable: true}
+        latency_ms: {type: integer, format: int32, minimum: 0, nullable: true}
+        error_message: {type: string, minLength: 1, nullable: true}
+    Incident:
+      type: object
+      required: [id, monitor_id, first_failure_at, opened_at, resolved_at, reason]
+      properties:
+        id: {type: string, format: uuid}
+        monitor_id: {type: string, format: uuid}
+        first_failure_at: {type: string, format: date-time, description: First failed result in this streak}
+        opened_at: {type: string, format: date-time, description: Failure that reached the configured threshold}
+        resolved_at: {type: string, format: date-time, nullable: true, description: First success after detection or null while open}
+        reason: {type: string}
     Check:
       type: object
       required: [job_id, checked_at, outcome, http_status, latency_ms, error_message]

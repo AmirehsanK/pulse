@@ -70,6 +70,7 @@ func (s Store) Edit(ctx context.Context, id string, edit func(*monitor.Config) e
 		if err != nil {
 			return err
 		}
+		previous := m.Config
 		if err := edit(&m.Config); err != nil {
 			return err
 		}
@@ -79,11 +80,35 @@ func (s Store) Edit(ctx context.Context, id string, edit func(*monitor.Config) e
 		if err != nil {
 			return err
 		}
+		// An observation for an old target or status rule must not affect
+		// the new one. Preserve open incidents until an actual recovery.
+		if previous.URL != m.URL || previous.ExpectedStatus != m.ExpectedStatus {
+			if err := retireJob(ctx, tx, id); err != nil {
+				return err
+			}
+			_, err = tx.Exec(ctx, `
+				WITH current_state AS (
+					SELECT EXISTS(SELECT FROM incidents WHERE monitor_id=$1 AND resolved_at IS NULL) AS has_incident
+				)
+				UPDATE monitors SET next_check_at=clock_timestamp(),
+					status=CASE WHEN status='paused' OR has_incident THEN status ELSE 'unknown' END,
+					consecutive_failures=CASE WHEN has_incident THEN consecutive_failures ELSE 0 END
+				FROM current_state WHERE id=$1`, id)
+			if err != nil {
+				return err
+			}
+		}
 		// Changing the interval or timeout can change the stale flag.
 		result, err = scanMonitor(tx.QueryRow(ctx, selectMonitor+" WHERE m.id=$1", id))
 		return err
 	})
 	return result, err
+}
+
+func retireJob(ctx context.Context, tx pgx.Tx, id string) error {
+	_, err := tx.Exec(ctx, `UPDATE check_jobs SET completed_at=clock_timestamp()
+		WHERE monitor_id=$1 AND completed_at IS NULL`, id)
+	return err
 }
 
 func (s Store) SetPaused(ctx context.Context, id string, paused bool) (monitor.Record, error) {
@@ -94,8 +119,7 @@ func (s Store) SetPaused(ctx context.Context, id string, paused bool) (monitor.R
 				return err
 			}
 			// Retire any outstanding lease. A resumed monitor needs a new check.
-			if _, err := tx.Exec(ctx, `UPDATE check_jobs SET completed_at=now()
-				WHERE monitor_id=$1 AND completed_at IS NULL`, id); err != nil {
+			if err := retireJob(ctx, tx, id); err != nil {
 				return err
 			}
 		} else {
