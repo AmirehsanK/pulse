@@ -76,3 +76,9 @@ type Incident struct {
 	ResolvedAt     *time.Time `json:"resolved_at"`
 	Reason         string     `json:"reason"`
 }
+
+// Submission binds an observation to the lease that produced it.
+type Submission struct {
+	LeaseToken string `json:"lease_token"`
+	Result
+}

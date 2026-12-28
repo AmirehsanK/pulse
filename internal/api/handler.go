@@ -10,6 +10,7 @@ import (
 
 	"github.com/AmirehsanK/pulse/internal/monitor"
 	"github.com/AmirehsanK/pulse/internal/postgres"
+	"github.com/AmirehsanK/pulse/internal/target"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -18,11 +19,11 @@ var uuid = regexp.MustCompile(`(?i)^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$`)
 
 type server struct {
 	store   postgres.Store
-	allowed Origins
+	allowed target.Origins
 }
 
 // NewHandler keeps the health probe available even without database settings.
-func NewHandler(db *pgxpool.Pool, allowed Origins) http.Handler {
+func NewHandler(db *pgxpool.Pool, allowed target.Origins) http.Handler {
 	s := server{postgres.Store{DB: db}, allowed}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {

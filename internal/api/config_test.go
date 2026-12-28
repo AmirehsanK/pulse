@@ -6,15 +6,16 @@ import (
 	"testing"
 
 	"github.com/AmirehsanK/pulse/internal/monitor"
+	"github.com/AmirehsanK/pulse/internal/target"
 )
 
 func TestAllowedOrigins(t *testing.T) {
 	for _, raw := range []string{"ftp://test.example", "https://u:p@test.example", "https://test.example/a", "http://test.example:99999", "https://test.example?query", "http://", "not a URL"} {
-		if _, err := ParseOrigins(raw); err == nil {
+		if _, err := target.ParseOrigins(raw); err == nil {
 			t.Errorf("accepted origin %q", raw)
 		}
 	}
-	allowed, err := ParseOrigins("https://test.example, http://127.0.0.1:8081")
+	allowed, err := target.ParseOrigins("https://test.example, http://127.0.0.1:8081")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -2,7 +2,7 @@
 
 Pulse is a self-hosted uptime monitor for personal websites and APIs. When a service fails repeatedly, Pulse will open one incident, send one alert, and let you know when it recovers.
 
-**Project status — Early development.** The Go API leases checks, records results in PostgreSQL, tracks incidents and queues Discord notifications. You can submit observations manually. Automated probes and notification delivery are planned in [#8](https://github.com/AmirehsanK/pulse/issues/8) and [#9](https://github.com/AmirehsanK/pulse/issues/9).
+**Project status — Early development.** The Go worker checks trusted HTTP endpoints. The API records observations in PostgreSQL, tracks incidents and queues Discord notifications. Delivery is planned in [#9](https://github.com/AmirehsanK/pulse/issues/9).
 
 ![Pulse design guide showing a recovered checkout API, recent checks, and color tokens](docs/design-system.png)
 
@@ -35,11 +35,11 @@ Export the values from your local, shell-compatible `.env` file and choose the e
 set -a
 . ./.env
 set +a
-export PULSE_ALLOWED_ORIGINS=https://checkout.example.com
+export PULSE_ALLOWED_ORIGINS=http://127.0.0.1:9000
 go run ./cmd/api
 ```
 
-The example origin is for trying the API. For your own targets, set a comma-separated list such as `https://api.example.com,http://127.0.0.1:9000`. Scheme, hostname and explicit port must match. URLs may include paths and query strings. Credentials and fragments are rejected. An empty list permits no new targets. The API stores the URL without contacting it.
+The example origin is the local test server below. For your own targets, set a comma-separated list such as `https://api.example.com,http://127.0.0.1:9000`. Scheme, hostname and explicit port must match. URLs may include paths and query strings. Credentials and fragments are rejected. An empty list permits no new targets. The API stores the URL without contacting it.
 
 ### Try the monitor API
 
@@ -48,12 +48,12 @@ In a second terminal, create a monitor and copy its returned UUID into `id`.
 ```sh
 base=http://127.0.0.1:8080/api/v1/monitors
 curl -i "$base" -H 'Content-Type: application/json' \
-  -d '{"name":"Checkout API","url":"https://checkout.example.com/health"}'
+  -d '{"name":"Local demo","url":"http://127.0.0.1:9000/health","interval_seconds":3,"timeout_seconds":1,"failure_threshold":2}'
 
 id=REPLACE_WITH_UUID
 curl "$base"
 curl "$base/$id"
-curl -X PATCH "$base/$id" -H 'Content-Type: application/json' -d '{"interval_seconds":45}'
+curl -X PATCH "$base/$id" -H 'Content-Type: application/json' -d '{"name":"Local health check"}'
 curl -X POST "$base/$id/pause"
 curl -X POST "$base/$id/resume"
 curl "$base/$id/checks?limit=10"
@@ -66,9 +66,45 @@ curl "$base/$id/checks?limit=10"
 
 See the [OpenAPI contract](contracts/openapi.yaml) for all request and response types, including timeout and stale examples. Invalid input returns 400. A well-formed UUID with no matching monitor returns 404.
 
-### Claim a check as a worker
+### Run automated checks
 
-With a due monitor and the local API running, request one job. This call reserves work in PostgreSQL. It does not probe the target.
+Keep the API running and create the local demo monitor above. In a third terminal, start the loopback test server. It starts healthy.
+
+```sh
+go run ./cmd/testtarget
+```
+
+In a fourth terminal, start the worker. Use the same trusted origins as the API. The worker needs no database credentials.
+
+```sh
+PULSE_ALLOWED_ORIGINS=http://127.0.0.1:9000 go run ./cmd/worker -concurrency 4
+```
+
+Return to the terminal with `base` and `id`. Wait for a 200 in the history. Change one mode at a time and check the history after each change. The demo runs every three seconds.
+
+```sh
+target=http://127.0.0.1:9000
+curl "$base/$id/checks"
+curl -i -X PUT "$target/mode/fail"
+# Wait for a 503 before switching to timeout.
+curl "$base/$id/checks"
+curl -i -X PUT "$target/mode/timeout"
+# Wait for a timeout with http_status set to null.
+curl "$base/$id/checks"
+curl -i -X PUT "$target/mode/ok"
+# After the next 200, inspect the resolved incident.
+curl "$base/$id/incidents"
+```
+
+Two consecutive failures open one incident. The next success resolves it. In timeout mode the server waits for the caller to disconnect, with a 60-second fallback. Use a shorter monitor timeout.
+
+- Each worker process handles up to four jobs by default, including claims and submissions. Idle slots wait one second before polling again. Ctrl+C cancels active work.
+- The worker validates the origin on each lease, makes a direct GET without following redirects and measures time to response headers. A matching status counts as success. If an origin is missing from the worker list, the worker logs the rejection and leaves the lease to expire without recording downtime.
+- The worker makes up to three submission attempts for network errors, HTTP 408, 429 or 5xx. Each attempt reuses the same job ID, token and observation. Lease expiry stops the work. A later claimant can probe again.
+
+### Claim a check manually
+
+Stop the worker before trying the manual steps so it cannot claim the job first. With a due monitor and the local API running, request one job. This call reserves work in PostgreSQL. It does not probe the target.
 
 ```sh
 curl -i -X POST http://127.0.0.1:8080/internal/v1/checks/claim
@@ -112,7 +148,7 @@ curl "$base/$id/incidents"
 gofmt -l .
 go vet ./...
 go build ./...
-go test ./...
+go test -race ./...
 ```
 
 A separate PostgreSQL job starts Compose on a fresh runner, applies migrations, recreates the container with its original volume, reapplies migrations and runs the SQL and API integration tests. To include the PostgreSQL tests locally, set `PULSE_TEST_DATABASE_URL` to a separate, empty migrated test database and run `go test -count=1 -v ./internal/api`. Integration tests skip when the variable is unset. The claim and result tests require an empty monitor list because they claim any available job.
@@ -174,7 +210,7 @@ The API owns monitor state. It records each check, updates the incident, and que
 - [x] Add monitor management and paginated check history endpoints.
 - [x] Lease due checks and reclaim expired jobs without duplicating them.
 - [x] Record results, expose incident history and queue opening and recovery alerts atomically.
-- [ ] Run an HTTP worker against a local test endpoint that can switch between 200 and 503.
+- [x] Run a bounded HTTP worker against a local endpoint that can return 200, 503 or time out.
 - [ ] Deliver opening and recovery alerts to Discord.
 - [x] Run Go formatting, vet, build and tests in GitHub Actions.
 - [ ] Package the local stack with Docker Compose and test the full outage scenario in CI.

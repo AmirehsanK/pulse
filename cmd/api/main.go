@@ -10,11 +10,12 @@ import (
 	"time"
 
 	"github.com/AmirehsanK/pulse/internal/api"
+	"github.com/AmirehsanK/pulse/internal/target"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func main() {
-	allowed, err := api.ParseOrigins(os.Getenv("PULSE_ALLOWED_ORIGINS"))
+	allowed, err := target.ParseOrigins(os.Getenv("PULSE_ALLOWED_ORIGINS"))
 	if err != nil {
 		log.Fatal(err)
 	}

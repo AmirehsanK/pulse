@@ -17,10 +17,7 @@ func (s server) result(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 400, "expected a positive job ID")
 		return
 	}
-	var body struct {
-		LeaseToken string `json:"lease_token"`
-		monitor.Result
-	}
+	var body monitor.Submission
 	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10))
 	decoder.DisallowUnknownFields()
 	if decoder.Decode(&body) != nil || decoder.Decode(new(any)) != io.EOF || !uuid.MatchString(body.LeaseToken) {

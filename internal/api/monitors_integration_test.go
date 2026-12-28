@@ -11,6 +11,7 @@ import (
 
 	"github.com/AmirehsanK/pulse/internal/api"
 	"github.com/AmirehsanK/pulse/internal/monitor"
+	"github.com/AmirehsanK/pulse/internal/target"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -20,7 +21,7 @@ func TestMonitorAPI(t *testing.T) {
 		t.Skip("set PULSE_TEST_DATABASE_URL to a migrated test database")
 	}
 	ctx := t.Context()
-	allowed, err := api.ParseOrigins("https://api.example.com")
+	allowed, err := target.ParseOrigins("https://api.example.com")
 	if err != nil {
 		t.Fatal(err)
 	}
