@@ -1,12 +1,47 @@
 # Pulse
 
-Pulse is a self-hosted uptime monitor for personal websites and APIs. When a service fails repeatedly, Pulse will open one incident, send one alert, and let you know when it recovers.
+Pulse is a self-hosted uptime monitor for personal websites and APIs. When a service fails repeatedly, Pulse opens one incident, queues an alert and sends a recovery notice when the service comes back.
 
 **Project status — Early development.** The Go worker checks trusted HTTP endpoints. The API records observations in PostgreSQL, tracks incidents and queues Discord notifications. A separate notifier delivers opening and recovery alerts to Discord.
 
 ![Pulse design guide showing a recovered checkout API, recent checks, and color tokens](docs/design-system.png)
 
-## Run Pulse locally
+## Try an outage in Docker Compose
+
+From a clean checkout, start Docker and run this command from the repository root. The first build downloads the base images and Go modules. You only need Docker with Compose.
+
+```sh
+docker compose -p pulse-demo -f compose.demo.yaml up -d --build --wait --wait-timeout 90
+```
+
+[The demo](compose.demo.yaml) starts PostgreSQL 17, the API, worker, notifier, a controllable endpoint and a Discord webhook stub. They share an isolated loopback network with no published ports. The database lives in memory and applies the migrations at startup. The demo has its own project name and test settings. It needs no `.env`, live webhook or external monitoring target.
+
+Run the [outage test](tests/outage/outage_test.go) inside the API container.
+
+```sh
+docker compose -p pulse-demo -f compose.demo.yaml exec -T -e PULSE_DEMO=1 api outage.test -test.v -test.timeout=90s
+```
+
+The test runs the [six checks below](#what-counts-as-an-outage) at four-second intervals and replays the fourth result with its original job ID and lease token. Expect about 20 seconds of output ending with the following summary.
+
+```text
+6 unique checks, 1 resolved incident, 2 queued alerts, 2 confirmed stub deliveries
+```
+
+The test checks the incident timestamps and opening and recovery messages, then removes its monitor. You can run it again. To inspect the demo or troubleshoot a failure, use these commands.
+
+```sh
+docker compose -p pulse-demo -f compose.demo.yaml ps -a
+docker compose -p pulse-demo -f compose.demo.yaml logs --tail=150
+```
+
+Stop the demo and discard its in-memory data when finished.
+
+```sh
+docker compose -p pulse-demo -f compose.demo.yaml down
+```
+
+## Run the Go services locally
 
 Use Go 1.26.0 or later and Docker Compose. From the repository root, run `go build ./...` and `go test ./...`. To try just the health probe, run `go run ./cmd/api` without `POSTGRES_PASSWORD` and request `curl -i http://127.0.0.1:8080/health`. The process returns HTTP 200 while monitor routes return 503 until configured.
 
@@ -165,7 +200,7 @@ go build ./...
 go test -race ./...
 ```
 
-A separate PostgreSQL job starts Compose on a fresh runner, applies migrations, recreates the container with its original volume, reapplies migrations and runs the SQL and API integration tests. To include the PostgreSQL tests locally, set `PULSE_TEST_DATABASE_URL` to a separate, empty migrated test database and run `go test -count=1 -v ./internal/api`. Integration tests skip when the variable is unset. The claim and result tests require an empty monitor list because they claim any available job.
+The Compose job runs the same outage test as the quickstart, prints service status and logs on failure, and tears down the demo. A separate PostgreSQL job starts Compose on a fresh runner, applies migrations, recreates the container with its original volume, reapplies migrations and runs the SQL and API integration tests. To include the PostgreSQL tests locally, set `PULSE_TEST_DATABASE_URL` to a separate, empty migrated test database and run `go test -count=1 -v ./internal/api`. Integration tests skip when the variable is unset. The claim and result tests require an empty monitor list because they claim any available job.
 
 ## Try the preview
 
@@ -227,6 +262,6 @@ The API owns monitor state. It records each check, updates the incident, and que
 - [x] Run a bounded HTTP worker against a local endpoint that can return 200, 503 or time out.
 - [x] Deliver opening and recovery alerts to Discord.
 - [x] Run Go formatting, vet, build and tests in GitHub Actions.
-- [ ] Package the local stack with Docker Compose and test the full outage scenario in CI.
+- [x] Package the local stack with Docker Compose and test the full outage scenario in CI.
 
-The milestone is complete when the six checks above produce one resolved incident and two queued notifications, even if a worker resubmits a result.
+The Compose test verifies that replaying a check still leaves six unique results, one resolved incident and two delivered notifications.
