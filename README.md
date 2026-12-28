@@ -2,9 +2,29 @@
 
 Pulse is a self-hosted uptime monitor for personal websites and APIs. When a service fails repeatedly, Pulse will open one incident, send one alert, and let you know when it recovers.
 
-**Project status — Design prototype.** You can explore the interface offline using sample data. The Go services, persistent storage, and live notifications are planned.
+**Project status — Early development.** The local Go API serves a health check. The offline design guide uses sample data. Monitoring, storage and alerts are planned.
 
 ![Pulse design guide showing a recovered checkout API, recent checks, and color tokens](docs/design-system.png)
+
+## Run the Go API
+
+Use Go 1.26.0 or later. From the repository root, build all three commands, run the tests and start the API.
+
+```sh
+go build ./...
+go test ./...
+go run ./cmd/api
+```
+
+In another terminal, check that the API responds.
+
+```sh
+curl -i http://127.0.0.1:8080/health
+```
+
+Expect HTTP 200 and `{"status":"ok"}`. This checks only the API process. No database or credentials are required. Press Ctrl+C in the first terminal to stop it.
+
+The other two commands, `go run ./cmd/worker` and `go run ./cmd/notifier`, each print a placeholder message and exit.
 
 ## Try the preview
 
@@ -53,6 +73,7 @@ The API owns monitor state. It records each check, updates the incident, and que
 ## First milestone
 
 - [x] Build an offline design guide and define monitor states.
+- [x] Set up the Go module, three service entry points and a tested local health endpoint.
 - [ ] Write Go tests for the outage sequence above, including duplicate check results.
 - [ ] Add PostgreSQL migrations and API endpoints for monitor creation and check history.
 - [ ] Run an HTTP worker against a local test endpoint that can switch between 200 and 503.
