@@ -2,7 +2,7 @@
 
 Pulse is a self-hosted uptime monitor for personal websites and APIs. When a service fails repeatedly, Pulse will open one incident, send one alert, and let you know when it recovers.
 
-**Project status — Early development.** The local Go API serves a health check. The offline design guide uses sample data. Monitoring, storage and alerts are planned.
+**Project status — Early development.** The local Go API serves a health check. The monitor state machine runs in memory and the offline design guide uses sample data. Live probes, storage and alerts are planned.
 
 ![Pulse design guide showing a recovered checkout API, recent checks, and color tokens](docs/design-system.png)
 
@@ -52,7 +52,11 @@ Suppose Pulse checks a checkout API every 30 seconds with a threshold of three c
 | 12:02:00 | 503 | Down | Keep the same incident open |
 | 12:02:30 | 200 | Up | Resolve incident and queue a recovery notice |
 
-A missing check doesn’t count as a failed request. If updates stop, the dashboard should flag stale data and preserve the last known state.
+A timeout counts as a failure because a probe ran and reached its deadline. A missing result says nothing about the endpoint. It leaves the last known state and failure count unchanged. The dashboard should flag overdue data as stale.
+
+Pausing preserves an open incident. Resuming returns the monitor to Unknown and clears any failure streak that had not reached the threshold. Only a successful check resolves an open incident.
+
+Run `go test -v ./internal/monitor` to exercise these rules without a network or database. The [state machine](internal/monitor/state.go) expects increasing job numbers per monitor, starting at 1. Retries reuse their original number. It ignores repeated and older results in memory. Persisting that protection across restarts is part of [issue #7](https://github.com/AmirehsanK/pulse/issues/7).
 
 ## Planned architecture
 
@@ -74,7 +78,7 @@ The API owns monitor state. It records each check, updates the incident, and que
 
 - [x] Build an offline design guide and define monitor states.
 - [x] Set up the Go module, three service entry points and a tested local health endpoint.
-- [ ] Write Go tests for the outage sequence above, including duplicate check results.
+- [x] Write Go tests for the outage sequence above, including duplicate check results.
 - [ ] Add PostgreSQL migrations and API endpoints for monitor creation and check history.
 - [ ] Run an HTTP worker against a local test endpoint that can switch between 200 and 503.
 - [ ] Deliver opening and recovery alerts to Discord.
