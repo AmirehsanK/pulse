@@ -32,11 +32,14 @@ Use Docker Compose with a running Docker engine. On a fresh checkout, copy [`.en
 
 ```sh
 docker compose up -d --wait db
+docker compose cp migrations/. db:/migrations
 docker compose exec -T db psql -X -U pulse -d pulse -f /migrations/apply.sql
 docker compose exec -T db psql -X -U pulse -d pulse < tests/database/monitoring.sql
 ```
 
 PostgreSQL 17 listens on `127.0.0.1:5433` by default. Change `PULSE_DB_PORT` in `.env` if that port is in use. The database and user are both named `pulse`. The password initializes the volume on first startup. Editing `.env` later does not rotate it.
+
+Copy the migration files again before running new migrations or after recreating the container. This keeps local setup independent of Docker Desktop folder sharing.
 
 The [migration runner](migrations/apply.sql) records applied versions and skips them on subsequent runs. Add each new numbered SQL file to the runner in order, leaving released migrations unchanged. The SQL tests use a transaction and roll back their fixtures. Run `docker compose down` to stop the service and keep the named volume.
 
