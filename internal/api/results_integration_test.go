@@ -14,6 +14,7 @@ import (
 	"github.com/AmirehsanK/pulse/internal/api"
 	"github.com/AmirehsanK/pulse/internal/monitor"
 	"github.com/AmirehsanK/pulse/internal/postgres"
+	"github.com/AmirehsanK/pulse/internal/target"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -56,7 +57,7 @@ func setupResults(t *testing.T, threshold int32) *resultFixture {
 			t.Error(err)
 		}
 	})
-	return &resultFixture{t, ctx, db, s, api.NewHandler(db, api.Origins{"https://api.example.com": true}), m.ID}
+	return &resultFixture{t, ctx, db, s, api.NewHandler(db, target.Origins{"https://api.example.com": true}), m.ID}
 }
 
 func (f *resultFixture) claim() monitor.Lease {

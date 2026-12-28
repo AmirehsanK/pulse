@@ -13,6 +13,7 @@ import (
 	"github.com/AmirehsanK/pulse/internal/api"
 	"github.com/AmirehsanK/pulse/internal/monitor"
 	"github.com/AmirehsanK/pulse/internal/postgres"
+	"github.com/AmirehsanK/pulse/internal/target"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -43,7 +44,7 @@ func TestClaimChecks(t *testing.T) {
 	if err := db.QueryRow(ctx, "SELECT NOT EXISTS (SELECT FROM monitors)").Scan(&empty); err != nil || !empty {
 		t.Fatalf("claim tests require an empty dedicated database: %v", err)
 	}
-	h := api.NewHandler(db, api.Origins{"https://api.example.com": true})
+	h := api.NewHandler(db, target.Origins{"https://api.example.com": true})
 	store := postgres.Store{DB: db}
 	config := monitor.Config{Name: "Probe", URL: "https://api.example.com/ready", IntervalSeconds: 90, TimeoutSeconds: 11, ExpectedStatus: 204, FailureThreshold: 2}
 	var ids []string
