@@ -37,10 +37,14 @@ func NewHandler(db *pgxpool.Pool, allowed target.Origins) http.Handler {
 		mux.HandleFunc("/api/v1/monitors/", unavailable)
 		mux.HandleFunc("POST /internal/v1/checks/claim", unavailable)
 		mux.HandleFunc("POST /internal/v1/checks/{job}/result", unavailable)
+		mux.HandleFunc("POST /internal/v1/notifications/claim", unavailable)
+		mux.HandleFunc("POST /internal/v1/notifications/{id}/result", unavailable)
 		return mux
 	}
 	mux.HandleFunc("POST /internal/v1/checks/claim", s.claim)
 	mux.HandleFunc("POST /internal/v1/checks/{job}/result", s.result)
+	mux.HandleFunc("POST /internal/v1/notifications/claim", s.claimNotification)
+	mux.HandleFunc("POST /internal/v1/notifications/{id}/result", s.reportNotification)
 	mux.HandleFunc("POST /api/v1/monitors", s.create)
 	mux.HandleFunc("GET /api/v1/monitors", s.list)
 	mux.HandleFunc("GET /api/v1/monitors/{id}", s.get)

@@ -102,6 +102,60 @@ paths:
                   error: {type: string}
         '503': {$ref: '#/components/responses/Error'}
         default: {$ref: '#/components/responses/Error'}
+  /internal/v1/notifications/claim:
+    post:
+      operationId: claimNotification
+      summary: Lease one due Discord alert for 30 seconds
+      description: No body. Recovery waits until the opening alert is sent or failed.
+      responses:
+        '200':
+          description: A delivery attempt with its own lease token
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, lease_token, lease_expires_at, monitor, event_type, occurred_at, first_failure_at, reason]
+                properties:
+                  id: {type: string, format: uuid}
+                  lease_token: {type: string, format: uuid}
+                  lease_expires_at: {type: string, format: date-time}
+                  monitor: {type: string}
+                  event_type: {type: string, enum: [incident.opened, incident.resolved]}
+                  occurred_at: {type: string, format: date-time}
+                  first_failure_at: {type: string, format: date-time}
+                  reason: {type: string}
+        '204': {description: No due alert}
+        default: {$ref: '#/components/responses/Error'}
+  /internal/v1/notifications/{id}/result:
+    post:
+      operationId: reportNotification
+      summary: Record a delivery outcome under the current lease
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [lease_token, outcome]
+              properties:
+                lease_token: {type: string, format: uuid}
+                outcome: {type: string, enum: [sent, retry, failed]}
+                retry_after_seconds:
+                  type: integer
+                  format: int32
+                  minimum: 0
+                  description: Optional minimum delay for a retry. Omit for other outcomes.
+      responses:
+        '204': {description: Report recorded or successful acknowledgment repeated}
+        '400': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
   /api/v1/monitors:
     get:
       operationId: listMonitors
