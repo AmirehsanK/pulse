@@ -1,0 +1,20 @@
+# Local configuration
+.env
+.env.*
+!.env.example
+
+# Go builds and test output
+/bin/
+*.test
+coverage.out
+coverage.html
+
+# Web builds and dependencies
+node_modules/
+.next/
+dist/
+
+# Local tools
+.DS_Store
+.idea/
+*.log

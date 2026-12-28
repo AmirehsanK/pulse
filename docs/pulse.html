@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pulse • Design system</title>
+<style>
+*{box-sizing:border-box}
+:root{--blue-700:#214fd5;--blue-300:#95b6ff;--white:#ffffff;--slate-50:#f5f7fb;--slate-600:#50607a;--slate-900:#101c33;--slate-950:#0b1120;--slate-850:#121c30;--slate-300:#adbcd4;--slate-100:#f2f6ff;--green-700:#09694d;--green-300:#6ce4b6;--amber-700:#874600;--amber-300:#ffcd80;--red-700:#ae203c;--red-300:#ff99ad}
+.light,body{color-scheme:light;--surface:var(--white);--canvas:var(--slate-50);--ink:var(--slate-900);--muted:var(--slate-600);--action:var(--blue-700);--on:var(--white);--up:var(--green-700);--degraded:var(--amber-700);--down:var(--red-700)}
+.dark{color-scheme:dark;--surface:var(--slate-850);--canvas:var(--slate-950);--ink:var(--slate-100);--muted:var(--slate-300);--action:var(--blue-300);--on:var(--slate-950);--up:var(--green-300);--degraded:var(--amber-300);--down:var(--red-300)}
+.light,.dark,body{--line:color-mix(in srgb,var(--muted) 24%,var(--surface));--button-primary-bg:var(--action);color:var(--ink);background:var(--surface)}
+body{margin:0;background:var(--canvas);font:15px/1.55 system-ui,Tahoma,sans-serif;font-variant-numeric:tabular-nums}
+header{background:var(--surface);position:sticky;top:0;z-index:5;border-bottom:1px solid var(--line)}
+.wrap{width:min(1080px,92%);margin:auto}
+.row,nav,.brand{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.between{justify-content:space-between}
+.brand{font-weight:750;letter-spacing:-.7px;font-size:21px}
+.brand svg{color:var(--action);width:35px;height:35px}
+header .between{padding:10px 0}
+nav{flex-wrap:nowrap;overflow:auto;gap:24px;scrollbar-width:thin}
+a{color:var(--action)}
+nav a{font-size:14px;color:var(--muted);padding:10px 0;text-decoration:none;white-space:nowrap;border-bottom:3px solid transparent}
+nav a:hover,nav a.active{border-color:var(--action);color:var(--action)}
+button,input,select{font:inherit;font-size:14px;color:inherit;min-height:44px;background:var(--surface);border:1px solid var(--muted);border-radius:8px;padding:8px 13px;max-width:100%}
+button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-weight:600}
+button:hover:enabled{box-shadow:inset 0 0 0 2px currentColor}
+button:active:enabled{transform:translateY(1px)}
+button:disabled{opacity:.55;cursor:default}
+.primary{background:var(--button-primary-bg);color:var(--on);border-color:transparent}
+:focus-visible{outline:3px solid var(--action);outline-offset:3px}
+section{scroll-margin-top:135px;margin:48px 0}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(34px,5vw,56px);line-height:1.1;letter-spacing:-.055em;margin:12px 0 18px}
+h2{font-size:28px;letter-spacing:-1px;margin-bottom:6px}
+h3{font-size:17px;margin-bottom:6px}
+p,small,.muted{color:var(--muted)}
+small{font-size:13px}
+code,.label,time{font:13px/1.5 ui-monospace,Menlo,monospace}
+.label{font-size:12px;color:var(--action);letter-spacing:1.4px;font-weight:600;text-transform:uppercase}
+.hero{display:grid;grid-template-columns:1fr .9fr;gap:36px;align-items:center;margin-bottom:28px}
+.panel,.box{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:24px;min-width:0}
+.grid,.three{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:18px}
+.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.three p{font-size:14px}
+section>p{max-width:75ch}
+.panel>.label{margin-bottom:20px;display:block;color:var(--muted)}
+svg{width:20px;height:20px;vertical-align:middle;flex-shrink:0}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:20px;color:var(--tone);background:color-mix(in srgb,var(--tone) 10%,var(--surface));font-size:13px;font-weight:650;padding:4px 10px}
+.pill svg{width:16px;height:16px}
+.stack{display:grid;gap:16px}
+.trace{display:flex;gap:3px;margin:26px 0 8px;direction:ltr}
+.trace i{flex:1;height:42px;border-radius:3px;background:var(--up)}
+.trace i.bad{background:repeating-linear-gradient(45deg,var(--down) 0 4px,var(--surface) 4px 5px)}
+.trace i.warn{background:var(--degraded);height:30px;align-self:end}
+.palette{display:grid;grid-template-columns:58px repeat(6,1fr);align-items:center;gap:6px;font-size:12px;margin:8px 0;text-align:center}
+.palette span{height:32px;border-radius:5px}
+.swatch{width:20px;height:20px;border-radius:5px;border:1px solid var(--line)}
+details{margin-top:16px}
+summary{cursor:pointer;font-weight:600}
+.line{padding:12px 0;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.line:last-child{border:0}
+.line code{overflow-wrap:anywhere}
+label{font-weight:600;font-size:14px}
+input{display:block;width:100%;margin:7px 0;font-weight:400}
+input[aria-invalid=true]{border-color:var(--down)}
+.danger{color:var(--down)}
+.status{font-size:14px;min-height:24px}
+.hero h3{margin:0}
+.big{font-size:28px;letter-spacing:-1px}
+.center{text-align:center;padding:18px 0}
+.center svg{width:30px;height:30px;color:var(--action)}
+.center p{font-size:14px;margin:6px 0}
+[dir=rtl]{font-family:Tahoma,system-ui,sans-serif;line-height:1.9}
+[dir=rtl] .next{transform:scaleX(-1)}
+footer{border-top:1px solid var(--line);padding:24px 0 48px}
+@media(max-width:790px){.hero,.grid,.three{grid-template-columns:1fr}.panel,.box{padding:18px}section{margin:34px 0}.hero{gap:20px}.row{gap:8px}.palette{gap:3px}nav{gap:18px}header .brand small{display:none}}
+@media(max-width:500px){.line{font-size:14px}.label{letter-spacing:1px}header button{padding:8px}.palette{font-size:11px}}
+</style>
+<body>
+<header><div class="wrap">
+<div class="row between"><div class="brand"><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 19h8l5-14 6 26 5-12h8"/></svg> Pulse <small> / Design system</small></div><button id="theme">Dark mode</button></div>
+<nav aria-label="Guide sections"></nav></div></header>
+<main class="wrap">
+<section id="principles" data-title="Principles">
+<div class="hero"><div><div class="label">Pulse &nbsp; / &nbsp; Design system &nbsp; 0.1</div><h1>Service health<br>at a glance.</h1><p>Show what failed, when it happened and what recovered. Give the same answer in every view, from a monitor row to an incident report.</p></div>
+<div class="box"><div class="row between"><h3>Checkout API</h3><span id="health"></span></div>
+<div class="trace" role="img" aria-label="Last 30 checks. Four consecutive failures followed by six successful checks."></div>
+<div class="row between"><small>Last 30 checks</small><small>30s interval</small></div>
+<div class="line"><strong>Recovered</strong><time>12:02:30 UTC</time></div></div></div>
+<div class="three"><div class="box"><h3>01 &nbsp; Lead with status</h3><p>Pair a short label with an icon. Use color as a second cue.</p></div><div class="box"><h3>02 &nbsp; Show the evidence</h3><p>Report “HTTP 503” and the check time. Leave the cause open until it’s known.</p></div><div class="box"><h3>03 &nbsp; Keep alerts quiet</h3><p>Group repeated failures into one incident. Announce recovery once.</p></div></div>
+</section>
+<section id="tokens" data-title="Tokens"><h2>Tokens</h2><p>Choose a primitive, name its purpose, then bind it to a component.</p>
+<div class="box" style="margin-top:18px"><div class="row between"><h3>Primitive palette</h3><code>blue-700 → action → button-primary-bg</code></div><div id="palette"></div></div>
+<div class="grid" id="roles"></div>
+<details class="box"><summary>Text contrast · <span id="score"></span></summary><div id="ratios"></div></details>
+<div class="three"><div class="box"><h3>Typography</h3><strong class="big">86 ms</strong><p>System sans · 12–40 px</p><code>12:01:30 UTC</code></div><div class="box"><h3>Spacing</h3><div class="row" id="spaces" style="align-items:end"></div></div><div class="box"><h3>Shape</h3><p>8 px controls · 12 px panels<br>Full radius for status pills<br>44 px minimum targets</p></div></div></section>
+<section id="icons" data-title="Icons"><h2>Icons</h2><p>Use 16 px inside status labels, 20 px in controls and 24 px in headings.</p><div class="grid"><div class="box row between" id="iconsizes"></div><div class="box row between" id="iconset"></div></div></section>
+<section id="atoms" data-title="Atoms"><h2>Atoms</h2><p>Small controls and status labels. Try the pause control in either theme.</p><div class="grid" id="buttons"></div></section>
+<section id="molecules" data-title="Molecules"><h2>Molecules</h2><p>Combine labels, inputs, hints and validation. These examples only validate locally.</p><div class="grid" id="forms"></div></section>
+<section id="organisms" data-title="Organisms"><h2>Organisms</h2><p>The monitor list uses the latest observation. A missing update keeps the last known state visible.</p><div class="grid" id="lists"></div></section>
+<section id="patterns" data-title="Patterns"><h2>Page patterns</h2><div class="row between"><p>Use distinct messages for an empty list, an API failure and an outage.</p><select aria-label="Page state" id="state"><option>First run</option><option>Loading</option><option>No matches</option><option>Fetch error</option><option>Stale data</option><option>Open incident</option><option>Recovery</option></select></div><div class="grid" id="examples" aria-live="polite"></div></section>
+<section id="guidelines" data-title="Writing & RTL"><h2>Writing & direction</h2><p>Mirror navigation in Persian. Keep hostnames, measurements and timestamps in their natural order.</p>
+<div class="grid"><div class="box"><div class="row between"><strong>Latest check</strong><span id="enArrow"></span></div><div class="line">Endpoint <code>api.example.com</code></div><div class="line">Response time <code>86 ms</code></div><div class="line">Checked at <code>12:01:30 UTC</code></div></div>
+<div class="box" lang="fa" dir="rtl"><div class="row between"><strong>آخرین بررسی</strong><span id="faArrow"></span></div><div class="line">نشانی <bdi dir="ltr"><code>api.example.com</code></bdi></div><div class="line">زمان پاسخ <bdi dir="ltr"><code>86 ms</code></bdi></div><div class="line">زمان بررسی <bdi dir="ltr"><code>12:01:30 UTC</code></bdi></div></div></div>
+<div class="three"><div class="box"><h3>Content</h3><p>Use a verb and an object for actions. Describe errors with a concrete next step.</p></div><div class="box"><h3>Accessibility</h3><p>Show keyboard focus, label each input and announce state changes once. Test at 200% zoom.</p></div><div class="box"><h3>Go API</h3><p>Render the status sent by Go. Keep stale data and recovery events separate from health states.</p></div></div></section>
+<footer class="row between"><small>Pulse · Design proposal · Sample data</small><a href="#principles">Back to top ↑</a></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const paths={Up:'M4 13l5 5L20 6',Down:'M6 6l12 12M6 18L18 6',Degraded:'M12 3L2 21h20ZM12 10v4m0 3v.2',Unknown:'M8 8a4 4 0 1 1 6 3.5q-2 1-2 3M12 18v.1',Paused:'M8 5v14M16 5v14',Search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6',Next:'M3 12h18m-7-7 7 7-7 7',Add:'M12 4v16M4 12h16',Pulse:'M1 12h6l3-9 4 18 3-9h6'}
+const icon=(name,size=20)=>'<svg aria-hidden="true" class="'+name.toLowerCase()+'" style="width:'+size+'px;height:'+size+'px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[name]+'"/></svg>'
+const states=['Up','Degraded','Down','Paused','Unknown']
+const badge=s=>'<span class="pill" style="--tone:var(--'+(states.indexOf(s)<3?s.toLowerCase():'muted')+')">'+icon(s,16)+s+'</span>'
+const pair=(id,fn)=>$(id).innerHTML=['Light','Dark'].map(t=>'<div class="panel '+t.toLowerCase()+'"><span class="label">'+t+'</span>'+fn(t)+'</div>').join('')
+const sections=[...document.querySelectorAll('section')]
+document.querySelector('nav').innerHTML=sections.map(s=>'<a href="#'+s.id+'">'+s.dataset.title+'</a>').join('')
+function highlight(){const current=sections.filter(s=>s.getBoundingClientRect().top<160).pop()||sections[0];document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.hash==='#'+current.id))}
+addEventListener('scroll',highlight);highlight()
+$('theme').onclick=()=>{$('theme').textContent=document.body.classList.toggle('dark')?'Light mode':'Dark mode'}
+$('health').innerHTML=badge('Up')
+document.querySelector('.trace').innerHTML=Array.from({length:30},(_,i)=>'<i class="'+(i>=20&&i<24?(i<22?'warn':'bad'):'')+'"></i>').join('')
+const colors={Blue:'e9efff c5d6ff 95b6ff 507cf6 214fd5 143181',Slate:'f5f7fb dee5f0 adbcd4 7789a2 50607a 101c33',Green:'e0faf0 a3f4d4 6ce4b6 21ae82 09694d 053f31',Amber:'fff5dc ffe4ae ffcd80 e89023 874600 542e07',Red:'ffedf0 ffc5cf ff99ad e94965 ae203c 69142b'}
+$('palette').innerHTML='<div class="palette"><b></b>'+[50,100,300,500,700,900].map(n=>'<b>'+n+'</b>').join('')+'</div>'+Object.entries(colors).map(([k,v])=>'<div class="palette">'+k+v.split(' ').map(c=>'<span title="#'+c+'" style="background:#'+c+'"></span>').join('')+'</div>').join('')
+const roles=['surface','ink','muted','action','up','degraded','down']
+pair('roles',()=>roles.map(r=>'<div class="line"><div class="row"><i class="swatch" style="background:var(--'+r+')"></i>'+r+'</div><code data-role="'+r+'"></code></div>').join(''))
+const lum=h=>h.slice(1).match(/../g).map(s=>parseInt(s,16)/255).reduce((a,v,i)=>a+[.2126,.7152,.0722][i]*(v<=.04045?v/12.92:((v+.055)/1.055)**2.4),0)
+let pass=0,total=0
+document.querySelectorAll('#roles .panel').forEach(el=>{
+const get=k=>getComputedStyle(el).getPropertyValue('--'+k).trim()
+el.querySelectorAll('code').forEach(c=>c.textContent=get(c.dataset.role))
+for(const key of [...roles.slice(1),'on']){
+const bg=key==='on'?'action':'surface',a=lum(get(key)),b=lum(get(bg)),ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05)
+total++;if(ratio>=4.5)pass++
+$('ratios').innerHTML+='<div class="line"><code>'+el.firstChild.textContent+' · '+key+' / '+bg+'</code><strong>'+ratio.toFixed(2)+':1 · '+(ratio>=4.5?'Pass':'Review')+'</strong></div>'
+}})
+$('score').textContent=pass+' of '+total+' sample pairs meet 4.5:1'
+$('spaces').innerHTML=[4,8,12,16,24,32,48].map(n=>'<div style="text-align:center"><div style="margin:auto;background:var(--action);width:10px;height:'+n+'px"></div><small>'+n+'</small></div>').join('')
+$('iconsizes').innerHTML=[16,20,24].map(n=>'<span>'+icon('Search',n)+' &nbsp; '+n+' px</span>').join('')
+$('iconset').innerHTML=['Up','Degraded','Down','Paused','Add','Next'].map(n=>icon(n)).join('')
+$('enArrow').innerHTML=$('faArrow').innerHTML=icon('Next')
+pair('buttons',()=>'<div class="stack"><div class="row"><button class="primary pause">'+icon('Paused')+'Pause checks</button><button disabled>Saving…</button></div><div class="status" aria-live="polite">'+badge('Up')+'</div><div class="row">'+states.map(badge).join('')+'</div></div>')
+document.querySelectorAll('.pause').forEach(btn=>btn.onclick=()=>{let paused=btn.textContent.includes('Pause');btn.innerHTML=paused?icon('Pulse')+'Resume checks':icon('Paused')+'Pause checks';btn.parentElement.nextElementSibling.innerHTML=badge(paused?'Paused':'Unknown')+(paused?'':' Awaiting check')})
+pair('forms',t=>'<form novalidate><label>Monitor URL<input type="url" aria-describedby="hint'+t+'" value="'+(t==='Light'?'https://api.example.com/health':'api.example.com')+'"></label><div id="hint'+t+'" class="status muted" aria-live="polite"></div><button style="margin-top:12px">Validate URL</button></form>')
+document.querySelectorAll('form').forEach(form=>{const input=form.querySelector('input'),hint=form.querySelector('.status');function check(e){e?.preventDefault();let valid=false;try{valid=/^https?:\/\//i.test(input.value)&&!!new URL(input.value).hostname}catch{}input.setAttribute('aria-invalid',!valid);hint.className='status '+(valid?'muted':'danger');hint.textContent=valid?(e?'Valid URL format.':'Enter an HTTP or HTTPS address.'):'Enter a full URL starting with http:// or https://.'}form.onsubmit=check;check()})
+pair('lists',()=>'<div class="row between"><h3>Monitors</h3><select aria-label="Filter monitors"><option>All states</option>'+states.map(s=>'<option>'+s+'</option>').join('')+'</select></div><div aria-live="polite">'+['Storefront','Search API','Checkout API','Sandbox','Status page'].map((name,i)=>'<div class="line" data-state="'+states[i]+'"><div><strong>'+name+'</strong><br><small>'+['200 · 42 ms','Timeout · 2 failures','503 · 3 failures','Checks stopped','Awaiting first check'][i]+'</small></div>'+badge(states[i])+'</div>').join('')+'</div>')
+document.querySelectorAll('#lists select').forEach(s=>s.onchange=()=>s.closest('.panel').querySelectorAll('[data-state]').forEach(r=>r.style.display=s.selectedIndex&&s.value!==r.dataset.state?'none':'flex'))
+const patterns=[['Add','No monitors yet','Add a monitor to start checking your first endpoint.'],['Pulse','Loading monitors…','Waiting for the first response.'],['Search','No matching monitors','Clear the filters to see all monitors.'],['Degraded','Couldn’t load monitors','Check your connection and try again.'],['Unknown','Updates delayed','Last known state: Up · 12:00 UTC. No fresh results.'],['Down','Checkout API is down','HTTP 503 on three consecutive checks. Incident opened at 12:01:30 UTC.'],['Up','Checkout API recovered','HTTP 200 at 12:02:30 UTC. Incident resolved after 1 minute.']]
+function show(){const [sym,title,copy]=patterns[$('state').selectedIndex];pair('examples',()=>'<div class="center">'+icon(sym,30)+'<h3>'+title+'</h3><p>'+copy+'</p></div>')}
+$('state').onchange=show;show()
+</script>
+</body></html>
