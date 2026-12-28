@@ -2,7 +2,7 @@
 
 Pulse is a self-hosted uptime monitor for personal websites and APIs. When a service fails repeatedly, Pulse will open one incident, send one alert, and let you know when it recovers.
 
-**Project status — Early development.** The Go API stores monitor settings in PostgreSQL and exposes check history. The worker and notifier are placeholders. New monitors stay Unknown until a worker records a result. The offline design guide uses sample data.
+**Project status — Early development.** The Go API leases checks, records results in PostgreSQL, tracks incidents and queues Discord notifications. You can submit observations manually. Automated probes and notification delivery are planned in [#8](https://github.com/AmirehsanK/pulse/issues/8) and [#9](https://github.com/AmirehsanK/pulse/issues/9).
 
 ![Pulse design guide showing a recovered checkout API, recent checks, and color tokens](docs/design-system.png)
 
@@ -80,7 +80,23 @@ curl -i -X POST http://127.0.0.1:8080/internal/v1/checks/claim
 
 If the worker disappears, the next claimant after expiry gets the same job ID and scheduled time, the current configuration and a fresh token. Only that token can complete the job. A successful completion advances the schedule by one interval from the scheduled time, or from completion if the next slot has already passed. Pausing cancels the lease. A lease protects result ownership, but a delayed worker could still have made an HTTP request.
 
-Result submission and live probes are tracked in [#7](https://github.com/AmirehsanK/pulse/issues/7) and [#8](https://github.com/AmirehsanK/pulse/issues/8). For now, a manually claimed job will expire and become eligible for reassignment.
+### Submit a result and inspect incidents
+
+Use the job ID and lease token from the claim response. Submit before expiry. This example assumes the monitor expects HTTP 200.
+
+```sh
+job=REPLACE_WITH_JOB_ID
+token=REPLACE_WITH_LEASE_TOKEN
+curl -i "http://127.0.0.1:8080/internal/v1/checks/$job/result" \
+  -H 'Content-Type: application/json' \
+  -d "{\"lease_token\":\"$token\",\"outcome\":\"failure\",\"http_status\":503,\"latency_ms\":40}"
+curl "$base/$id/incidents"
+```
+
+- **success** requires the expected HTTP status. **failure** takes a different HTTP status or an error message for a transport failure. **timeout** has no HTTP status. Use `latency_ms` for elapsed milliseconds and omit unavailable measurements. Keep credentials out of error messages.
+- **204** acknowledges a committed result. If the response is lost, retry the same job, token and observation. An identical retry is safe even after a restart. **409** indicates a conflicting result, invalid job or inactive lease. **400** indicates malformed or inconsistent input.
+- The API timestamps observations when PostgreSQL accepts them. It commits the check, next schedule, monitor state, incident and pending alert together. Changing the URL or expected status retires any outstanding lease. An open incident remains until a successful observation.
+- `GET /api/v1/monitors/{id}/incidents` lists incidents newest first. `first_failure_at` marks the first failure in the streak. `opened_at` marks threshold detection. `resolved_at` stays null until recovery. Times are UTC.
 
 ### Scheduling and incident storage
 
@@ -99,7 +115,7 @@ go build ./...
 go test ./...
 ```
 
-A separate PostgreSQL job starts Compose on a fresh runner, applies migrations, recreates the container with its original volume, reapplies migrations and runs the SQL and API integration tests. To include the PostgreSQL tests locally, set `PULSE_TEST_DATABASE_URL` to a separate, empty migrated test database and run `go test -count=1 -v ./internal/api`. Integration tests skip when the variable is unset. The claim test requires an empty monitor list because it competes for any available job.
+A separate PostgreSQL job starts Compose on a fresh runner, applies migrations, recreates the container with its original volume, reapplies migrations and runs the SQL and API integration tests. To include the PostgreSQL tests locally, set `PULSE_TEST_DATABASE_URL` to a separate, empty migrated test database and run `go test -count=1 -v ./internal/api`. Integration tests skip when the variable is unset. The claim and result tests require an empty monitor list because they claim any available job.
 
 ## Try the preview
 
@@ -116,7 +132,7 @@ The [design system plan](docs/design-system.md) covers component states, light a
 
 ## What counts as an outage?
 
-Suppose Pulse checks a checkout API every 30 seconds with a threshold of three consecutive failures. Here’s the behavior planned for the first release.
+Suppose Pulse checks a checkout API every 30 seconds with a threshold of three consecutive failures. The integration tests use this sequence.
 
 | Time (UTC) | HTTP result | Monitor state | Incident activity |
 | --- | --- | --- | --- |
@@ -131,7 +147,7 @@ A timeout counts as a failure because a probe ran and reached its deadline. A mi
 
 Pausing preserves an open incident. Resuming returns the monitor to Unknown and clears any failure streak that had not reached the threshold. Only a successful check resolves an open incident.
 
-Run `go test -v ./internal/monitor` to exercise these rules without a network or database. The [state machine](internal/monitor/state.go) expects increasing job numbers per monitor, starting at 1. Retries reuse their original number. It ignores repeated and older results in memory. Persisting that protection across restarts is part of [issue #7](https://github.com/AmirehsanK/pulse/issues/7).
+Run `go test -v ./internal/monitor` to exercise these rules without a network or database. The [state machine](internal/monitor/state.go) expects increasing job numbers per monitor, starting at 1. Retries reuse their original number. It ignores repeated and older results in memory. PostgreSQL retains completed results and lease tokens so retries remain safe across restarts.
 
 ## Planned architecture
 
@@ -157,6 +173,7 @@ The API owns monitor state. It records each check, updates the incident, and que
 - [x] Add versioned PostgreSQL migrations and test scheduling and data constraints.
 - [x] Add monitor management and paginated check history endpoints.
 - [x] Lease due checks and reclaim expired jobs without duplicating them.
+- [x] Record results, expose incident history and queue opening and recovery alerts atomically.
 - [ ] Run an HTTP worker against a local test endpoint that can switch between 200 and 503.
 - [ ] Deliver opening and recovery alerts to Discord.
 - [x] Run Go formatting, vet, build and tests in GitHub Actions.
