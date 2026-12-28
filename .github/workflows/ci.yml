@@ -75,3 +75,26 @@ jobs:
       - name: Remove the disposable CI database
         if: always()
         run: docker compose down --volumes
+
+  outage:
+    name: Compose outage and recovery
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and start the isolated demo
+        timeout-minutes: 8
+        run: docker compose -p pulse-demo -f compose.demo.yaml up -d --build --wait --wait-timeout 90
+      - name: Check outage, replay and delivery
+        timeout-minutes: 2
+        run: docker compose -p pulse-demo -f compose.demo.yaml exec -T -e PULSE_DEMO=1 api outage.test -test.v -test.timeout=90s
+      - name: Show container state and logs on failure
+        if: failure()
+        run: |
+          docker compose -p pulse-demo -f compose.demo.yaml ps -a
+          docker compose -p pulse-demo -f compose.demo.yaml logs --no-color --tail=150
+      - name: Stop the demo
+        if: always()
+        run: docker compose -p pulse-demo -f compose.demo.yaml down
