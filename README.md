@@ -26,6 +26,17 @@ Expect HTTP 200 and `{"status":"ok"}`. This checks only the API process. No data
 
 The other two commands, `go run ./cmd/worker` and `go run ./cmd/notifier`, each print a placeholder message and exit.
 
+## Continuous integration
+
+[GitHub Actions](https://github.com/AmirehsanK/pulse/actions/workflows/ci.yml) checks every pull request and push to `main` using the Go version in `go.mod`. To reproduce the Go checks locally, run the following from the repository root. The formatting check should print no filenames.
+
+```sh
+gofmt -l .
+go vet ./...
+go build ./...
+go test ./...
+```
+
 ## Try the preview
 
 1. Download the repository as a ZIP and extract it, or clone it with the GitHub CLI.
@@ -82,6 +93,7 @@ The API owns monitor state. It records each check, updates the incident, and que
 - [ ] Add PostgreSQL migrations and API endpoints for monitor creation and check history.
 - [ ] Run an HTTP worker against a local test endpoint that can switch between 200 and 503.
 - [ ] Deliver opening and recovery alerts to Discord.
-- [ ] Package the local stack with Docker Compose and run the tests in GitHub Actions.
+- [x] Run Go formatting, vet, build and tests in GitHub Actions.
+- [ ] Package the local stack with Docker Compose and test the full outage scenario in CI.
 
 The milestone is complete when the six checks above produce one resolved incident and two queued notifications, even if a worker resubmits a result.
