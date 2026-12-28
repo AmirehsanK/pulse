@@ -49,6 +49,7 @@ jobs:
       - name: Start PostgreSQL and migrate a fresh volume
         run: |
           docker compose up -d --wait db
+          docker compose cp migrations/. db:/migrations
           docker compose exec -T db psql -X -U pulse -d pulse -f /migrations/apply.sql
       - name: Recreate the container and verify persistent data
         run: |
@@ -57,6 +58,7 @@ jobs:
           docker compose exec -T db psql -X -U pulse -d pulse -c 'TABLE schema_migrations'
       - name: Reapply migrations and test scheduling and constraints
         run: |
+          docker compose cp migrations/. db:/migrations
           docker compose exec -T db psql -X -U pulse -d pulse -f /migrations/apply.sql
           docker compose exec -T db psql -X -U pulse -d pulse < tests/database/monitoring.sql
       - name: Show database logs on failure
