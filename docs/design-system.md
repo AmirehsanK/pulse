@@ -48,18 +48,20 @@ Example response from `GET /api/v1/monitors/{id}` for a 30-second interval and a
 
 ```json
 {
-  "id": "mon_checkout",
+  "id": "a171cd2b-f496-4901-afcc-7573a21c5b40",
   "name": "Checkout API",
   "url": "https://checkout.example.com/health",
   "status": "down",
   "interval_seconds": 30,
   "timeout_seconds": 5,
+  "expected_status": 200,
   "failure_threshold": 3,
   "consecutive_failures": 3,
   "last_checked_at": "2026-01-01T12:01:30Z",
   "last_http_status": 503,
   "latency_ms": 86,
-  "active_incident_id": "inc_01"
+  "active_incident_id": "3594d957-e3b4-4a05-acf3-1ad9c4a99fd7",
+  "stale": false
 }
 ```
 
@@ -91,8 +93,8 @@ docs/design-system.md          this plan
 
 ### PR 1 • Define the contract and foundations
 
-- [ ] Write the Go transition tests first. Exercise a threshold of one and a threshold of three. Replaying a job ID must not increment the streak twice.
-- [ ] Add matching API fixtures for all five states. Include timeout, never checked, and a stale last success.
+- [x] Write the Go transition tests first. Exercise a threshold of one and a threshold of three. Replaying a job ID must not increment the streak twice.
+- [x] Add [OpenAPI examples](../contracts/openapi.yaml) for all five states. Include timeout, never checked, and a stale last success.
 - [ ] Build the guide shell with anchor navigation, theme switch, paired previews and a Persian RTL fixture. Define the three token layers. Persist the theme preference only after explicit selection.
 
 ### PR 2 • Build the first usable screen

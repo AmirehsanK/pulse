@@ -1,0 +1,324 @@
+openapi: 3.0.3
+info:
+  title: Pulse monitor API
+  version: 0.1.0
+  description: |
+    Local development API. No authentication. Monitor routes require PostgreSQL.
+    Targets must match an origin configured in PULSE_ALLOWED_ORIGINS.
+servers:
+  - url: http://127.0.0.1:8080
+paths:
+  /health:
+    get:
+      operationId: health
+      summary: Check the API process independently of PostgreSQL
+      responses:
+        '200':
+          description: The process is responding
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: {type: string, enum: [ok]}
+  /api/v1/monitors:
+    get:
+      operationId: listMonitors
+      summary: List monitors in creation order
+      responses:
+        '200':
+          description: All monitors
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Monitor'}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createMonitor
+      summary: Create a monitor in the unknown state
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/Config'}
+                - type: object
+                  required: [name, url]
+            example:
+              name: Checkout API
+              url: https://checkout.example.com/health
+      responses:
+        '201':
+          description: Monitor created
+          headers:
+            Location:
+              description: Relative path of the new monitor
+              schema: {type: string}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Monitor'}
+        '400': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/monitors/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/ID'}
+    get:
+      operationId: getMonitor
+      summary: Get the latest observation and active incident
+      responses:
+        '200':
+          description: Monitor snapshot
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Monitor'}
+              examples:
+                neverChecked:
+                  value:
+                    id: a171cd2b-f496-4901-afcc-7573a21c5b40
+                    name: Checkout API
+                    url: https://checkout.example.com/health
+                    interval_seconds: 30
+                    timeout_seconds: 5
+                    expected_status: 200
+                    failure_threshold: 3
+                    status: unknown
+                    consecutive_failures: 0
+                    last_checked_at: null
+                    last_http_status: null
+                    latency_ms: null
+                    active_incident_id: null
+                    stale: false
+                healthy:
+                  value:
+                    id: a171cd2b-f496-4901-afcc-7573a21c5b40
+                    name: Checkout API
+                    url: https://checkout.example.com/health
+                    interval_seconds: 30
+                    timeout_seconds: 5
+                    expected_status: 200
+                    failure_threshold: 3
+                    status: up
+                    consecutive_failures: 0
+                    last_checked_at: "2026-01-01T12:01:30Z"
+                    last_http_status: 200
+                    latency_ms: 42
+                    active_incident_id: null
+                    stale: false
+                staleSuccess:
+                  value:
+                    id: a171cd2b-f496-4901-afcc-7573a21c5b40
+                    name: Checkout API
+                    url: https://checkout.example.com/health
+                    interval_seconds: 30
+                    timeout_seconds: 5
+                    expected_status: 200
+                    failure_threshold: 3
+                    status: up
+                    consecutive_failures: 0
+                    last_checked_at: "2026-01-01T12:01:30Z"
+                    last_http_status: 200
+                    latency_ms: 42
+                    active_incident_id: null
+                    stale: true
+                timeout:
+                  value:
+                    id: a171cd2b-f496-4901-afcc-7573a21c5b40
+                    name: Checkout API
+                    url: https://checkout.example.com/health
+                    interval_seconds: 30
+                    timeout_seconds: 5
+                    expected_status: 200
+                    failure_threshold: 3
+                    status: degraded
+                    consecutive_failures: 1
+                    last_checked_at: "2026-01-01T12:01:30Z"
+                    last_http_status: null
+                    latency_ms: null
+                    active_incident_id: null
+                    stale: false
+                outage:
+                  value:
+                    id: a171cd2b-f496-4901-afcc-7573a21c5b40
+                    name: Checkout API
+                    url: https://checkout.example.com/health
+                    interval_seconds: 30
+                    timeout_seconds: 5
+                    expected_status: 200
+                    failure_threshold: 3
+                    status: down
+                    consecutive_failures: 3
+                    last_checked_at: "2026-01-01T12:01:30Z"
+                    last_http_status: 503
+                    latency_ms: 86
+                    active_incident_id: 3594d957-e3b4-4a05-acf3-1ad9c4a99fd7
+                    stale: false
+                paused:
+                  value:
+                    id: a171cd2b-f496-4901-afcc-7573a21c5b40
+                    name: Checkout API
+                    url: https://checkout.example.com/health
+                    interval_seconds: 30
+                    timeout_seconds: 5
+                    expected_status: 200
+                    failure_threshold: 3
+                    status: paused
+                    consecutive_failures: 0
+                    last_checked_at: "2026-01-01T12:01:30Z"
+                    last_http_status: 200
+                    latency_ms: 42
+                    active_incident_id: null
+                    stale: false
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+    patch:
+      operationId: updateMonitor
+      summary: Update only the provided configuration fields
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Config'}
+            example: {interval_seconds: 45}
+      responses:
+        '200': {$ref: '#/components/responses/Updated'}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: deleteMonitor
+      summary: Permanently delete a monitor and its jobs, history, incidents and alerts
+      responses:
+        '204': {description: Monitor deleted}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/monitors/{id}/pause:
+    parameters:
+      - {$ref: '#/components/parameters/ID'}
+    post:
+      operationId: pauseMonitor
+      summary: Stop scheduling and preserve any open incident
+      responses:
+        '200': {$ref: '#/components/responses/Updated'}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/monitors/{id}/resume:
+    parameters:
+      - {$ref: '#/components/parameters/ID'}
+    post:
+      operationId: resumeMonitor
+      summary: Resume a paused monitor as unknown and make it due immediately
+      responses:
+        '200': {$ref: '#/components/responses/Updated'}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/monitors/{id}/checks:
+    parameters:
+      - {$ref: '#/components/parameters/ID'}
+    get:
+      operationId: listChecks
+      summary: List observations by descending job ID
+      parameters:
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 50}
+        - name: before
+          in: query
+          description: Exclusive job ID from the previous page's next_before
+          schema: {type: integer, format: int64, minimum: 1}
+      responses:
+        '200':
+          description: One page, including a null next_before on the last page
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [checks, next_before]
+                properties:
+                  checks:
+                    type: array
+                    items: {$ref: '#/components/schemas/Check'}
+                  next_before: {type: integer, format: int64, nullable: true}
+              example:
+                checks:
+                  - job_id: 48
+                    checked_at: '2026-01-01T12:01:30Z'
+                    outcome: timeout
+                    http_status: null
+                    latency_ms: null
+                    error_message: Request deadline exceeded
+                next_before: null
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+components:
+  parameters:
+    ID:
+      name: id
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+  responses:
+    Updated:
+      description: Current monitor after the requested change
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Monitor'}
+    Error:
+      description: Invalid input (400), unknown monitor (404), database operation failed (500) or database not configured (503)
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error: {type: string}
+  schemas:
+    Config:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      description: Up to 16 KiB of JSON. Timeout must be shorter than the interval. Defaults apply only on creation.
+      properties:
+        name: {type: string, minLength: 1}
+        url: {type: string, format: uri, description: Allowed HTTP or HTTPS target without credentials or fragments}
+        interval_seconds: {type: integer, format: int32, minimum: 2, default: 30}
+        timeout_seconds: {type: integer, format: int32, minimum: 1, default: 5}
+        expected_status: {type: integer, minimum: 100, maximum: 599, default: 200}
+        failure_threshold: {type: integer, format: int32, minimum: 1, default: 3}
+    Monitor:
+      type: object
+      required: [id, name, url, interval_seconds, timeout_seconds, expected_status, failure_threshold, status, consecutive_failures, last_checked_at, last_http_status, latency_ms, active_incident_id, stale]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        url: {type: string, format: uri}
+        interval_seconds: {type: integer}
+        timeout_seconds: {type: integer}
+        expected_status: {type: integer}
+        failure_threshold: {type: integer}
+        status: {type: string, enum: [unknown, up, degraded, down, paused]}
+        consecutive_failures: {type: integer, minimum: 0}
+        last_checked_at: {type: string, format: date-time, nullable: true}
+        last_http_status: {type: integer, nullable: true}
+        latency_ms: {type: integer, nullable: true}
+        active_incident_id: {type: string, format: uuid, nullable: true}
+        stale:
+          type: boolean
+          description: A non-paused monitor has a previous result and its next check is overdue by more than one interval plus the timeout.
+    Check:
+      type: object
+      required: [job_id, checked_at, outcome, http_status, latency_ms, error_message]
+      properties:
+        job_id: {type: integer, format: int64}
+        checked_at: {type: string, format: date-time}
+        outcome: {type: string, enum: [success, failure, timeout]}
+        http_status: {type: integer, nullable: true}
+        latency_ms: {type: integer, nullable: true}
+        error_message: {type: string, nullable: true}
