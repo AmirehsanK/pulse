@@ -68,7 +68,7 @@ jobs:
       - name: Exercise the HTTP API against PostgreSQL
         env:
           PULSE_TEST_DATABASE_URL: postgres://pulse:pulse-ci-only@127.0.0.1:5433/pulse?sslmode=disable
-        run: go test -count=1 -v -run '^TestMonitorAPI$' ./internal/api
+        run: go test -race -count=1 -v ./internal/api
       - name: Show database logs on failure
         if: failure()
         run: docker compose logs db

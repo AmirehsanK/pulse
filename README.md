@@ -66,6 +66,22 @@ curl "$base/$id/checks?limit=10"
 
 See the [OpenAPI contract](contracts/openapi.yaml) for all request and response types, including timeout and stale examples. Invalid input returns 400. A well-formed UUID with no matching monitor returns 404.
 
+### Claim a check as a worker
+
+With a due monitor and the local API running, request one job. This call reserves work in PostgreSQL. It does not probe the target.
+
+```sh
+curl -i -X POST http://127.0.0.1:8080/internal/v1/checks/claim
+```
+
+- **200** returns a job ID, monitor ID, configuration, original scheduled time, lease token and UTC expiry. The lease lasts for the probe timeout plus 10 seconds for delivery and submission. Keep the token private.
+- **204** means no work is available right now. Wait before polling again. Claims skip paused, future, already leased and locked monitors.
+- **503** means the API has no database configuration.
+
+If the worker disappears, the next claimant after expiry gets the same job ID and scheduled time, the current configuration and a fresh token. Only that token can complete the job. A successful completion advances the schedule by one interval from the scheduled time, or from completion if the next slot has already passed. Pausing cancels the lease. A lease protects result ownership, but a delayed worker could still have made an HTTP request.
+
+Result submission and live probes are tracked in [#7](https://github.com/AmirehsanK/pulse/issues/7) and [#8](https://github.com/AmirehsanK/pulse/issues/8). For now, a manually claimed job will expire and become eligible for reassignment.
+
 ### Scheduling and incident storage
 
 - `due_monitors` selects enabled monitors due now with no unfinished job. An expired lease should be reclaimed on the existing job so retries keep the original ID.
@@ -83,7 +99,7 @@ go build ./...
 go test ./...
 ```
 
-A separate PostgreSQL job starts Compose on a fresh runner, applies migrations, recreates the container with its original volume, reapplies migrations and runs the SQL and API integration tests. To include the PostgreSQL tests locally, set `PULSE_TEST_DATABASE_URL` to a separate migrated test database and run `go test -count=1 -v ./internal/api`. The integration test skips when the variable is unset.
+A separate PostgreSQL job starts Compose on a fresh runner, applies migrations, recreates the container with its original volume, reapplies migrations and runs the SQL and API integration tests. To include the PostgreSQL tests locally, set `PULSE_TEST_DATABASE_URL` to a separate, empty migrated test database and run `go test -count=1 -v ./internal/api`. Integration tests skip when the variable is unset. The claim test requires an empty monitor list because it competes for any available job.
 
 ## Try the preview
 
@@ -140,6 +156,7 @@ The API owns monitor state. It records each check, updates the incident, and que
 - [x] Write Go tests for the outage sequence above, including duplicate check results.
 - [x] Add versioned PostgreSQL migrations and test scheduling and data constraints.
 - [x] Add monitor management and paginated check history endpoints.
+- [x] Lease due checks and reclaim expired jobs without duplicating them.
 - [ ] Run an HTTP worker against a local test endpoint that can switch between 200 and 503.
 - [ ] Deliver opening and recovery alerts to Discord.
 - [x] Run Go formatting, vet, build and tests in GitHub Actions.

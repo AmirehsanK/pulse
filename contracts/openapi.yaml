@@ -22,6 +22,36 @@ paths:
                 required: [status]
                 properties:
                   status: {type: string, enum: [ok]}
+  /internal/v1/checks/claim:
+    post:
+      operationId: claimCheck
+      summary: Lease one due check to a local worker
+      description: |
+        No request body. PostgreSQL assigns the oldest available scheduled check.
+        A lease lasts for timeout_seconds plus ten seconds. After expiry the
+        job ID and scheduled time stay fixed and the token changes.
+      responses:
+        '200':
+          description: The worker owns this check until expiry or cancellation.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Lease'}
+              example:
+                job_id: 48
+                monitor_id: a171cd2b-f496-4901-afcc-7573a21c5b40
+                scheduled_at: '2026-01-01T12:01:30Z'
+                lease_token: 98cf8c33-e553-42dc-9688-67c4cd860e93
+                lease_expires_at: '2026-01-01T12:01:45Z'
+                config:
+                  name: Checkout API
+                  url: https://checkout.example.com/health
+                  interval_seconds: 30
+                  timeout_seconds: 5
+                  expected_status: 200
+                  failure_threshold: 3
+        '204': {description: No available job. Back off before retrying.}
+        '503': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
   /api/v1/monitors:
     get:
       operationId: listMonitors
@@ -292,6 +322,20 @@ components:
         timeout_seconds: {type: integer, format: int32, minimum: 1, default: 5}
         expected_status: {type: integer, minimum: 100, maximum: 599, default: 200}
         failure_threshold: {type: integer, format: int32, minimum: 1, default: 3}
+    Lease:
+      type: object
+      required: [job_id, monitor_id, scheduled_at, lease_token, lease_expires_at, config]
+      properties:
+        job_id: {type: integer, format: int64, minimum: 1}
+        monitor_id: {type: string, format: uuid}
+        scheduled_at: {type: string, format: date-time}
+        lease_token: {type: string, format: uuid}
+        lease_expires_at: {type: string, format: date-time}
+        config:
+          allOf:
+            - {$ref: '#/components/schemas/Config'}
+            - type: object
+              required: [name, url, interval_seconds, timeout_seconds, expected_status, failure_threshold]
     Monitor:
       type: object
       required: [id, name, url, interval_seconds, timeout_seconds, expected_status, failure_threshold, status, consecutive_failures, last_checked_at, last_http_status, latency_ms, active_incident_id, stale]
