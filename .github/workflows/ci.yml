@@ -122,3 +122,6 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Install Chromium for guide tests
+        run: npx playwright install --with-deps chromium --only-shell
+      - run: npm run test:browser

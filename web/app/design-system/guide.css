@@ -1,0 +1,111 @@
+.guide {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  gap: var(--space-7);
+}
+.guide-nav {
+  position: sticky;
+  inset-block-start: var(--space-5);
+  align-self: start;
+  display: grid;
+  gap: var(--space-1);
+}
+.guide-nav p {
+  margin: var(--space-2) var(--space-3);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font: 600 var(--text-caption)/1.5 var(--mono);
+}
+.guide-nav a {
+  border-radius: var(--control-radius);
+  gap: var(--space-3);
+  color: var(--nav-text);
+  padding-inline: var(--space-3);
+}
+.guide-nav a[aria-current], .guide-nav a:hover {
+  background: var(--control-selected);
+  color: var(--nav-active);
+  text-decoration: none;
+}
+.guide section { margin-block-start: var(--space-7); }
+.guide h2 { scroll-margin-block-start: var(--space-5); }
+.guide h2 + p { font-size: var(--text-small); margin-block-start: var(--space-1); }
+.guide section > div { margin-block-start: var(--space-4); }
+.pair, .palette, .scale, .spaces { display: grid; }
+.pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-5);
+}
+/* Mode captions inherit the page text color above the fixed cards. */
+.example-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-end: var(--space-2);
+  text-transform: capitalize;
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+.sample { padding: var(--panel-padding); padding-block-end: var(--space-2); }
+.sample:lang(fa) { font-family: Tahoma, var(--sans); }
+.sample-heading, .history figcaption, .sample summary, .sample dl div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.sample h3 { font-size: var(--text-body); }
+.sample bdi, .guide code { font: var(--text-caption)/1.5 var(--mono); }
+.host, .history figcaption, .guide code { color: var(--muted); }
+.host { overflow-wrap: anywhere; }
+.history { margin-block: var(--space-5) var(--space-4); }
+.bars { display: flex; gap: 3px; block-size: 40px; }
+.bars span { flex: 1; background: currentColor; border-radius: 3px; }
+.bars .degraded { block-size: 80%; align-self: end; }
+.bars .down { background: repeating-linear-gradient(45deg, currentColor 0 4px, transparent 4px 6px); }
+.history figcaption { margin-block-start: var(--space-2); }
+.sample details { border-block-start: 1px solid var(--panel-border); }
+.sample summary { list-style: none; }
+.sample summary::-webkit-details-marker { display: none; }
+.sample summary:dir(rtl) svg { transform: scaleX(-1); }
+.sample details[open] summary svg { transform: rotate(90deg); }
+.sample dl { display: grid; gap: var(--space-2); margin-block: var(--space-2) var(--space-4); font-size: var(--text-small); }
+.palette, .scale, .spaces { padding: var(--panel-padding); gap: var(--space-5); }
+.palette { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.role { display: flex; align-items: center; gap: var(--space-3); font-weight: 600; font-size: var(--text-small); }
+.chips { display: flex; }
+.chips span {
+  inline-size: 22px;
+  block-size: 42px;
+  outline: 1px solid var(--panel-border);
+  border-start-start-radius: var(--control-radius);
+  border-end-start-radius: var(--control-radius);
+}
+.chips span + span { transform: rotate(180deg); }
+.role code { display: block; }
+.scale { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; }
+.scale div { display: flex; gap: var(--space-5); align-items: baseline; flex-wrap: wrap; }
+.scale span { line-height: 1.2; }
+.scale div:nth-child(n + 4) span { font-weight: 700; letter-spacing: -0.035em; }
+.spaces { grid-template-columns: repeat(auto-fit, minmax(78px, 1fr)); align-items: end; }
+.spaces span { display: block; background: var(--action); border-radius: 3px; margin-block-end: var(--space-2); }
+
+@media (max-width: 1030px) {
+  .guide { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
+  .guide-nav { display: flex; flex-wrap: wrap; position: static; }
+  .guide-nav p { display: none; }
+  .guide-nav a { padding-inline: var(--space-2); gap: var(--space-2); }
+}
+@media (max-width: 780px) {
+  .palette { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .pair, .scale { grid-template-columns: minmax(0, 1fr); }
+  .guide-nav svg { display: none; }
+  .guide section { margin-block-start: var(--space-6); }
+  .palette { column-gap: var(--space-2); }
+  .role { gap: var(--space-2); }
+  .chips span { inline-size: 14px; }
+}

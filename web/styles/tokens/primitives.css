@@ -1,0 +1,39 @@
+:root {
+  --white: #ffffff;
+  --slate-50: #f5f7fb;
+  --slate-100: #f2f6ff;
+  --slate-200: #dce3ee;
+  --slate-300: #adbcd4;
+  --slate-600: #50607a;
+  --slate-700: #33425d;
+  --slate-850: #121c30;
+  --slate-900: #101c33;
+  --slate-950: #0b1120;
+  --blue-300: #95b6ff;
+  --blue-700: #214fd5;
+  --green-300: #6ce4b6;
+  --green-700: #09694d;
+  --amber-300: #ffcd80;
+  --amber-700: #874600;
+  --rose-300: #ff99ad;
+  --rose-700: #ae203c;
+
+  --sans: system-ui, Tahoma, sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --size-1: 0.75rem;
+  --size-2: 0.875rem;
+  --size-3: 1rem;
+  --size-4: 1.25rem;
+  --size-5: 1.75rem;
+  --size-6: 2.5rem;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --radius-1: 8px;
+  --radius-2: 12px;
+  --radius-round: 999px;
+}

@@ -1,8 +1,8 @@
-# Pulse design system • v0.1 proposal
+# Pulse design system
 
 Pulse monitors HTTP endpoints. Design the first release around three questions. Which service needs attention? What happened? When did Pulse last check?
 
-**Decided** — Go for the backend. **Proposed** — one repository, a Next.js and TypeScript frontend, CSS custom properties, and a living guide at `/design-system`. The accompanying `pulse.html` is an offline prototype with sample data. It requires no server. It does not check endpoints or send notifications.
+The Go backend, Next.js and TypeScript frontend and [living guide](../web/app/design-system/) share one repository. [Start the web app](../README.md#run-the-web-app) to explore `/design-system`. The accompanying `pulse.html` is an offline prototype with sample data. It requires no server. It does not check endpoints or send notifications.
 
 ## 1. Principles and voice
 
@@ -14,7 +14,7 @@ Pulse monitors HTTP endpoints. Design the first release around three questions. 
 
 ## 2. Foundations and token ownership
 
-Use one dependency direction. Raw values live in primitives, semantic roles select a primitive per theme, and component aliases reference roles. For example, `--blue-700 → --action → --button-primary-bg`. Components never choose a color by its hex value. The preview contains the initial palette and computes its contrast sample from resolved colors.
+Use one dependency direction. Raw values live in primitives, semantic roles select a primitive per theme, and component aliases reference roles. For example, `--blue-700 → --action → --button-primary-bg`. Components never choose a color by its hex value. The [token files](../web/styles/tokens/) declare the raw values, theme roles and component aliases. Define each role at the root and at fixed theme boundaries so that cards can show different palettes on the same page. The header uses the system preference until a visitor saves Light or Dark. Choosing System removes the `pulse.theme` entry. With storage blocked, a selection lasts for the current document.
 
 | Role | Light | Dark | Use |
 | --- | --- | --- | --- |
@@ -95,7 +95,7 @@ docs/design-system.md          this plan
 
 - [x] Write the Go transition tests first. Exercise a threshold of one and a threshold of three. Replaying a job ID must not increment the streak twice.
 - [x] Add [OpenAPI examples](../contracts/openapi.yaml) for all five states. Include timeout, never checked, and a stale last success.
-- [ ] Build the guide shell with anchor navigation, theme switch, paired previews and a Persian RTL fixture. Define the three token layers. Persist the theme preference only after explicit selection.
+- [x] Build the guide shell with anchor navigation, theme switch, paired previews and a Persian RTL fixture. Define the three token layers. Persist the theme preference only after explicit selection.
 
 ### PR 2 • Build the first usable screen
 

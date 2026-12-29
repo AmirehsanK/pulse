@@ -1,0 +1,18 @@
+:root, [data-theme] {
+  --panel-bg: var(--surface);
+  --panel-border: var(--line);
+  --panel-radius: var(--radius-2);
+  --control-radius: var(--radius-1);
+  --control-height: var(--target);
+  --control-focus: 3px solid var(--focus);
+  --control-selected: color-mix(in srgb, var(--action) 10%, var(--surface));
+  --button-primary-bg: var(--action);
+  --button-primary-text: var(--on-action);
+  --nav-text: var(--muted);
+  --nav-active: var(--action);
+  --badge-up: var(--up);
+  --badge-degraded: var(--degraded);
+  --badge-down: var(--down);
+  --badge-unknown: var(--unknown);
+  --badge-paused: var(--paused);
+}
