@@ -201,15 +201,22 @@ npm ci
 npm run dev
 ```
 
-Stop the dev server with Ctrl+C. From `web/`, run the same checks as CI and optionally start the production build.
+Open the [design system](http://127.0.0.1:3000/design-system) to compare the light and dark samples. Use the header to choose **System**, **Light** or **Dark** on either page. The default follows your device. Only explicit light and dark choices are saved. Selecting System clears the override.
+
+Use Tab and Enter to jump to **Persian RTL**. Open both detail rows and compare the mirrored controls, hostnames, measurements and UTC timestamps. The chart always reads from oldest to newest, left to right.
+
+Stop the dev server with Ctrl+C. From `web/`, run the checks below. The browser suite starts and stops its own production server on loopback port 3130. Install the matching Chromium shell once after installing or updating Playwright.
 
 ```sh
 npm run api:check
 npm run typecheck
 npm test
 npm run build
-npm start
+npx playwright install chromium --only-shell
+npm run test:browser
 ```
+
+Use `npm start` to serve the production build on port 3000.
 
 ### Update the TypeScript contract
 
@@ -228,7 +235,7 @@ go build ./...
 go test -race ./...
 ```
 
-The web job uses the npm lockfile to check generated files, TypeScript, fixture tests and the production build. The Compose job runs the same outage test as the quickstart, prints service status and logs on failure, and tears down the demo. A separate PostgreSQL job starts Compose on a fresh runner, applies migrations, recreates the container with its original volume, reapplies migrations and runs the SQL and API integration tests. To include the PostgreSQL tests locally, set `PULSE_TEST_DATABASE_URL` to a separate, empty migrated test database and run `go test -count=1 -v ./internal/api`. Integration tests skip when the variable is unset. The claim and result tests require an empty monitor list because they claim any available job.
+The web job checks generated files, TypeScript, fixtures and the production build, then runs the guide tests in Chromium. The Compose job runs the same outage test as the quickstart, prints service status and logs on failure, and tears down the demo. A separate PostgreSQL job starts Compose on a fresh runner, applies migrations, recreates the container with its original volume, reapplies migrations and runs the SQL and API integration tests. To include the PostgreSQL tests locally, set `PULSE_TEST_DATABASE_URL` to a separate, empty migrated test database and run `go test -count=1 -v ./internal/api`. Integration tests skip when the variable is unset. The claim and result tests require an empty monitor list because they claim any available job.
 
 ## Try the offline design guide
 

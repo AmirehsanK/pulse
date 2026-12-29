@@ -1,0 +1,29 @@
+/* Resolve roles again at each fixed preview boundary. The outer page
+   follows the OS unless an explicit choice overrides it. */
+:root { color-scheme: light dark; }
+[data-theme="light"] { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; }
+
+:root, [data-theme] {
+  --canvas: light-dark(var(--slate-50), var(--slate-950));
+  --surface: light-dark(var(--white), var(--slate-850));
+  --ink: light-dark(var(--slate-900), var(--slate-100));
+  --muted: light-dark(var(--slate-600), var(--slate-300));
+  --line: light-dark(var(--slate-200), var(--slate-700));
+  --action: light-dark(var(--blue-700), var(--blue-300));
+  --on-action: light-dark(var(--white), var(--slate-950));
+  --focus: var(--action);
+  --up: light-dark(var(--green-700), var(--green-300));
+  --degraded: light-dark(var(--amber-700), var(--amber-300));
+  --down: light-dark(var(--rose-700), var(--rose-300));
+  --unknown: var(--muted);
+  --paused: var(--muted);
+  --text-caption: var(--size-1);
+  --text-small: var(--size-2);
+  --text-body: var(--size-3);
+  --text-section: var(--size-4);
+  --text-title: clamp(var(--size-5), 5vw, var(--size-6));
+  --target: 44px;
+  --gutter: clamp(var(--space-4), 4vw, var(--space-6));
+  --panel-padding: clamp(var(--space-4), 3vw, var(--space-5));
+}
