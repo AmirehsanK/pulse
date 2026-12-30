@@ -1,0 +1,52 @@
+.feed-footer, .reading, .reading-title, .monitor-feed button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.feed-footer, .reading { justify-content: space-between; flex-wrap: wrap; }
+.feed-header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  margin-block-end: var(--space-6);
+}
+.feed-header button { grid-column: 2; grid-row: 1 / 3; }
+.feed-header time { display: inline-block; }
+.feed-header p, .feed-footer p, .reading dl, .overdue { font-size: var(--text-small); }
+.monitor-feed button {
+  padding-inline: var(--space-4);
+  border: 0;
+  border-radius: var(--control-radius);
+  color: var(--button-primary-text);
+  background: var(--button-primary-bg);
+  font: 600 var(--text-small) var(--sans);
+}
+.monitor-feed button:hover { text-decoration: underline; }
+.monitor-feed button:disabled { background: var(--muted); color: var(--surface); cursor: default; }
+.connection-note {
+  padding: var(--space-4);
+  border-inline-start: var(--space-1) solid var(--degraded);
+  border-radius: var(--control-radius);
+  background: color-mix(in srgb, var(--degraded) 9%, var(--surface));
+  color: var(--ink);
+  margin-block-end: var(--space-5);
+}
+.empty-feed, .reading { padding: var(--panel-padding); }
+.empty-feed { text-align: center; padding-block: var(--space-7); }
+.reading { gap: var(--space-5); overflow-wrap: anywhere; }
+.reading + .reading { margin-block-start: var(--space-3); }
+.reading > div { flex: 1 1 300px; min-inline-size: 0; }
+.reading-title { flex-wrap: wrap; gap: var(--space-2); margin-block-end: var(--space-1); }
+.reading code { color: var(--muted); font-size: var(--text-small); }
+.overdue { font-weight: 600; color: var(--degraded); }
+.reading dl { display: flex; flex-wrap: wrap; margin: 0; gap: var(--space-4) var(--space-6); }
+.reading dd { margin-block-start: var(--space-1); font-weight: 600; }
+.feed-footer { margin-block-start: var(--space-4); }
+.feed-footer a { gap: var(--space-2); }
+@media (max-width: 620px) {
+  .feed-header p { grid-column: 1 / -1; }
+  .feed-header button { grid-row: 1; padding-inline: var(--space-3); gap: var(--space-2); }
+  .reading dl { display: grid; inline-size: 100%; gap: var(--space-3); }
+  .reading dl div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--space-1); }
+  .reading dd { margin: 0; }
+}

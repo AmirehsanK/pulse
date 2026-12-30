@@ -75,8 +75,9 @@ test("keyboard jumps reach mirrored Persian controls and an isolated time axis",
   expect(start).toBeLessThan(end!);
 });
 
-test("guide and snapshots fit small screens and controls meet the 44px target", async ({ page }) => {
-  for (const url of ["/design-system", "/"]) {
+test("guide, monitors and snapshots fit small screens and controls meet the 44px target", async ({ page }) => {
+  await page.route("/api/v1/monitors", (route) => route.fulfill({ json: [] }));
+  for (const url of ["/design-system", "/", "/monitors"]) {
     await page.goto(url);
     for (const width of [320, 360, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });

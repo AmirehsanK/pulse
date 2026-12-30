@@ -65,7 +65,7 @@ export function Header() {
     <header className="site-header">
       <a className="skip" href="#content">Skip to content</a>
       <div className="bar">
-        <Link className="brand" href="/">
+        <Link className="brand" href="/monitors">
           <svg width="35" height="32" viewBox="0 0 35 32" aria-hidden="true">
             <path d="M2 16h8l5-13 6 26 5-13h7" fill="none" stroke="currentColor"
               strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
@@ -73,6 +73,7 @@ export function Header() {
           Pulse
         </Link>
         <nav aria-label="Main">
+          <Link href="/monitors" aria-current={path === "/monitors" ? "page" : undefined}>Monitors</Link>
           <Link href="/" aria-current={path === "/" ? "page" : undefined}>Snapshots</Link>
           <Link href="/design-system" aria-current={path === "/design-system" ? "page" : undefined}>
             Design system
