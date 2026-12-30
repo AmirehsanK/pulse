@@ -38,7 +38,7 @@ Use the system sans stack and a Persian-capable fallback such as Tahoma. Reserve
 | Organisms | Create monitor form, monitor table, incident timeline | Sorting, keyboard actions, mobile cards, open and resolved incidents |
 | Patterns | First run, loading, no matches, fetch failure, stale data, recovery | Each state names the problem and offers a relevant next step |
 
-Start by composing one monitor row in the guide. Import that same component in the product. Add abstractions once a second use clarifies the shared behavior.
+The [guide](../web/app/design-system/page.tsx) and [live list](../web/app/monitors/monitor-feed.tsx) share the [monitor row](../web/components/monitoring/monitor-row.tsx), [badge, button and field](../web/components/ui/). The guide uses generated OpenAPI snapshots of the same monitor, keyed by example name because they share an ID. The live list uses Go responses keyed by monitor ID. Keep polling and connection errors outside the row so an overdue check and a disconnected browser remain distinct.
 
 ## 4. Go contract and display rules
 
@@ -99,7 +99,7 @@ docs/design-system.md          this plan
 
 ### PR 2 • Build the first usable screen
 
-- [ ] Compose badges, buttons, fields and a responsive monitor row. Render the same fixtures in the guide and the monitor list.
+- [x] Share badges, buttons, fields and a responsive monitor row between the guide and live list.
 - [ ] Implement Add monitor with explicit labels, URL validation, positive intervals and a timeout shorter than the interval. Keep entered values after an API error.
 - [ ] Connect the list and form to the Go API. Create a test monitor against a controlled local fixture. Render Unknown until the first completed check.
 

@@ -1,3 +1,7 @@
+import type { ReactNode } from "react";
+import { MonitorRow } from "../../components/monitoring/monitor-row";
+import { StatusBadge } from "../../components/ui/status-badge";
+import { Controls } from "./controls";
 import { monitors } from "../../lib/fixtures";
 import { ThemeIcon } from "../shell";
 import { GuideNavigation } from "./navigation";
@@ -50,12 +54,7 @@ function Sample({ persian = false }: { persian?: boolean }) {
     <article className="panel sample" lang={persian ? "fa" : "en"} dir={persian ? "rtl" : "ltr"}>
       <div className="sample-heading">
         <h3>{persian ? "سرویس پرداخت" : monitor.name}</h3>
-        <span className="status up">
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="m3 8 3 3 7-7" fill="none" stroke="currentColor" strokeWidth="2" />
-          </svg>
-          {persian ? "فعال" : "Up"}
-        </span>
+        <StatusBadge status={monitor.status} persian={persian} />
       </div>
       <bdi className="host" dir="ltr">{new URL(monitor.url).hostname}</bdi>
       <History persian={persian} />
@@ -76,6 +75,19 @@ function Sample({ persian = false }: { persian?: boolean }) {
   );
 }
 
+function Pair({ children }: { children: ReactNode }) {
+  return (
+    <div className="pair">
+      {themes.map((mode) => (
+        <div key={mode} data-theme={mode}>
+          <div className="example-label"><ThemeIcon mode={mode} />{mode}</div>
+          {children}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function DesignSystem() {
   return (
     <div className="guide">
@@ -87,14 +99,7 @@ export default function DesignSystem() {
         <section aria-labelledby="themes">
           <h2 id="themes" tabIndex={-1}>Themes</h2>
           <p>Compare the same 24 sample checks. Both examples stay fixed when you change the page theme.</p>
-          <div className="pair">
-            {themes.map((mode) => (
-              <div key={mode} data-theme={mode}>
-                <div className="example-label"><ThemeIcon mode={mode} />{mode}</div>
-                <Sample />
-              </div>
-            ))}
-          </div>
+          <Pair><Sample /></Pair>
         </section>
 
         <section aria-labelledby="colors">
@@ -138,6 +143,38 @@ export default function DesignSystem() {
               </div>
             ))}
           </div>
+        </section>
+
+        <section aria-labelledby="badges">
+          <h2 id="badges" tabIndex={-1}>Status badges</h2>
+          <p>Place the API status beside the monitor name. Each label has a distinct icon.
+            Badges convey information and stay out of the Tab order.</p>
+          <Pair>
+            <div className="panel specimens examples">
+              {[monitors.neverChecked, monitors.healthy, monitors.timeout, monitors.outage, monitors.paused].map(({ status }) => (
+                <StatusBadge key={status} status={status} />
+              ))}
+            </div>
+          </Pair>
+        </section>
+
+        <section aria-labelledby="controls">
+          <h2 id="controls" tabIndex={-1}>Fields &amp; buttons</h2>
+          <p>Tab to the required field. Clear it to show its error. Press Tab again, then Enter or
+            Space to fill in the sample. The dashboard disables Refresh during a request and while offline.
+            Both unavailable buttons are skipped by Tab.</p>
+          <Pair><Controls url={monitor.url} /></Pair>
+        </section>
+
+        <section aria-labelledby="rows">
+          <h2 id="rows" tabIndex={-1}>Monitor rows</h2>
+          <p>Compare snapshots of one monitor. A dash means no value was recorded. An overdue check
+            keeps the last known status. Tab to a read-only URL to select and copy it.</p>
+          <Pair>
+            {Object.entries(monitors).map(([key, item]) => (
+              <MonitorRow key={key} monitor={item} heading="h3" />
+            ))}
+          </Pair>
         </section>
 
         <section aria-labelledby="rtl">

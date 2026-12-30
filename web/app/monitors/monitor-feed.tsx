@@ -5,36 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import type { Monitor } from "../../lib/api";
 import { monitorClient } from "../../lib/monitor-client";
 import { createPoller, type Feed } from "../../lib/poll";
-import { Status } from "../status";
-
-function Timestamp({ value }: { value: string }) {
-  const utc = new Date(value).toISOString().slice(0, 19).replace("T", " ");
-  return <time dateTime={value}>{utc} UTC</time>;
-}
-
-function Reading({ monitor }: { monitor: Monitor }) {
-  return (
-    <article className="panel reading">
-      <div>
-        <div className="reading-title">
-          <h2><bdi>{monitor.name}</bdi></h2>
-          <Status status={monitor.status} />
-          {monitor.stale && <span className="overdue">Check overdue</span>}
-        </div>
-        <code dir="ltr">{monitor.url}</code>
-      </div>
-      <dl>
-        <div>
-          <dt>Last check</dt>
-          <dd>{monitor.last_checked_at ? <Timestamp value={monitor.last_checked_at} /> : "—"}</dd>
-        </div>
-        <div><dt>HTTP status</dt><dd>{monitor.last_http_status ?? "—"}</dd></div>
-        <div><dt>Latency</dt><dd>{monitor.latency_ms === null ? "—" : monitor.latency_ms + " ms"}</dd></div>
-        <div><dt>Consecutive failures</dt><dd>{monitor.consecutive_failures}</dd></div>
-      </dl>
-    </article>
-  );
-}
+import { MonitorRow, Timestamp } from "../../components/monitoring/monitor-row";
+import { Button } from "../../components/ui/button";
 
 export function MonitorFeed() {
   const [feed, setFeed] = useState<Feed<Monitor[]>>({ phase: "refreshing" });
@@ -61,14 +33,14 @@ export function MonitorFeed() {
       <div className="feed-header">
         <h1>Monitors</h1>
         <p>Last successful refresh {refreshedAt ? <Timestamp value={refreshedAt.toISOString()} /> : "—"}</p>
-        <button type="button" disabled={phase === "refreshing" || phase === "offline"}
+        <Button busy={phase === "refreshing"} disabled={phase === "offline"}
           onClick={() => refresh.current?.()}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
             strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M20 5v6h-6M20 11a8 8 0 1 0-1.6 6" />
           </svg>
           {phase === "refreshing" ? "Refreshing…" : "Refresh"}
-        </button>
+        </Button>
       </div>
       <div role="status">
         {disconnected && (
@@ -79,7 +51,7 @@ export function MonitorFeed() {
           </p>
         )}
       </div>
-      {data?.map((monitor) => <Reading key={monitor.id} monitor={monitor} />)}
+      {data?.map((monitor) => <MonitorRow key={monitor.id} monitor={monitor} />)}
       {data?.length === 0 && (
         <div className="panel empty-feed">
           <h2>No monitors yet</h2>
