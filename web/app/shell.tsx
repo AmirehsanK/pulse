@@ -73,7 +73,7 @@ export function Header() {
           Pulse
         </Link>
         <nav aria-label="Main">
-          <Link href="/monitors" aria-current={path === "/monitors" ? "page" : undefined}>Monitors</Link>
+          <Link href="/monitors" aria-current={path === "/monitors" || path.startsWith("/monitors/") ? "page" : undefined}>Monitors</Link>
           <Link href="/" aria-current={path === "/" ? "page" : undefined}>Snapshots</Link>
           <Link href="/design-system" aria-current={path === "/design-system" ? "page" : undefined}>
             Design system

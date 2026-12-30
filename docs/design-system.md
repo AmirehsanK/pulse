@@ -106,7 +106,7 @@ docs/design-system.md          this plan
 ### PR 3 • Prove the outage and recovery flow
 
 - [ ] Feed 200, 503, 503, 503, 503, 200 into the worker fixture. Expect Up, Degraded, Degraded, Down, Down, Up. Verify one incident and two queued notifications.
-- [ ] Show the timeline with first failure, detection and resolution timestamps. Label confirmed incident duration separately from first observed failure.
+- [x] Show the timeline with first failure, detection and resolution timestamps. Label confirmed incident duration separately from first observed failure.
 - [ ] Demonstrate the loading, empty, filtered-empty, stale and error views. Preserve the last successful data on refresh errors.
 
 ## 6. Release checklist

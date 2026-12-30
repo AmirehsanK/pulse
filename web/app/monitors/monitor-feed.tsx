@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { Monitor, MonitorStatus } from "../../lib/api";
 import { monitorClient, MonitorError } from "../../lib/monitor-client";
-import { createPoller, type Feed } from "../../lib/poll";
+import { useFeed } from "../../lib/use-feed";
 import { MonitorRow, Timestamp } from "../../components/monitoring/monitor-row";
 import { Button } from "../../components/ui/button";
 import { Field } from "../../components/ui/field";
@@ -14,28 +14,13 @@ const filters = ["all", "up", "degraded", "down", "unknown", "paused"] as const;
 type Filter = MonitorStatus | "all";
 
 export function MonitorFeed() {
-  const [feed, setFeed] = useState<Feed<Monitor[]>>({ phase: "refreshing" });
-  const poll = useRef<ReturnType<typeof createPoller<Monitor[]>>>(null);
+  const { feed, poll } = useFeed(monitorClient.list);
   const [creating, setCreating] = useState(false);
   const [pending, setPending] = useState<string>();
   const [failure, setFailure] = useState("");
   const [notice, setNotice] = useState("");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
-
-  useEffect(() => {
-    const poller = createPoller<Monitor[]>(monitorClient.list, setFeed);
-    poll.current = poller;
-    window.addEventListener("offline", poller.offline);
-    window.addEventListener("online", poller.refresh);
-    if (navigator.onLine) void poller.refresh();
-    else poller.offline();
-    return () => {
-      poller.stop();
-      window.removeEventListener("offline", poller.offline);
-      window.removeEventListener("online", poller.refresh);
-    };
-  }, []);
 
   const { phase, data, refreshedAt } = feed;
   const offline = phase === "offline";
@@ -128,11 +113,15 @@ export function MonitorFeed() {
           </p>
           {visible.map((monitor) => (
             <MonitorRow key={monitor.id} monitor={monitor} action={
-              <Button secondary busy={pending === monitor.id} disabled={offline || !!pending}
-                aria-label={`${monitor.status === "paused" ? "Resume" : "Pause"} ${monitor.name}`}
-                onClick={() => toggle(monitor)}>
-                {pending === monitor.id ? "Saving…" : monitor.status === "paused" ? "Resume" : "Pause"}
-              </Button>
+              <div className="actions">
+                <Link href={`/monitors/${encodeURIComponent(monitor.id)}`} prefetch={false}
+                  aria-label={`History for ${monitor.name}`}>History</Link>
+                <Button secondary busy={pending === monitor.id} disabled={offline || !!pending}
+                  aria-label={`${monitor.status === "paused" ? "Resume" : "Pause"} ${monitor.name}`}
+                  onClick={() => toggle(monitor)}>
+                  {pending === monitor.id ? "Saving…" : monitor.status === "paused" ? "Resume" : "Pause"}
+                </Button>
+              </div>
             } />
           ))}
           {!visible.length && (

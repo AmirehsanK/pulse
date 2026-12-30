@@ -33,11 +33,14 @@ async function request<T>(url: string, method: string, signal?: AbortSignal, con
 function validReading(m: Monitor) {
   return m && typeof m.id === "string" && typeof m.name === "string" && typeof m.url === "string"
     && typeof m.stale === "boolean" && Number.isInteger(m.consecutive_failures) && m.consecutive_failures >= 0
-    && (m.last_checked_at === null ||
-      (typeof m.last_checked_at === "string" && Number.isFinite(Date.parse(m.last_checked_at))))
+    && (m.last_checked_at === null || timestamp(m.last_checked_at))
     && (m.last_http_status === null || Number.isInteger(m.last_http_status))
     && (m.latency_ms === null || Number.isInteger(m.latency_ms))
     && ["unknown", "up", "degraded", "down", "paused"].includes(m.status);
+}
+
+function timestamp(value: unknown) {
+  return typeof value === "string" && Number.isFinite(Date.parse(value));
 }
 
 async function write(url: string, signal?: AbortSignal, config?: CreateMonitor) {
@@ -54,19 +57,42 @@ export const monitorClient = {
     }
     return records;
   },
-  get: (id: string, signal?: AbortSignal) => request<Monitor>(path(id), "GET", signal),
+  async get(id: string, signal?: AbortSignal) {
+    const monitor = await request<Monitor>(path(id), "GET", signal);
+    if (!validReading(monitor)) throw new Error("Invalid monitor response");
+    return monitor;
+  },
   create: (config: CreateMonitor, signal?: AbortSignal) => write(root, signal, config),
   update: (id: string, config: UpdateMonitor, signal?: AbortSignal) =>
     request<Monitor>(path(id), "PATCH", signal, config),
   remove: (id: string, signal?: AbortSignal) => request<void>(path(id), "DELETE", signal),
   pause: (id: string, signal?: AbortSignal) => write(path(id) + "/pause", signal),
   resume: (id: string, signal?: AbortSignal) => write(path(id) + "/resume", signal),
-  incidents: (id: string, signal?: AbortSignal) =>
-    request<IncidentHistory>(path(id) + "/incidents", "GET", signal),
-  checks(id: string, query: CheckQuery = {}, signal?: AbortSignal) {
+  async incidents(id: string, signal?: AbortSignal) {
+    const records = await request<IncidentHistory>(path(id) + "/incidents", "GET", signal);
+    if (!Array.isArray(records) || !records.every((record) =>
+      record && typeof record.id === "string" && typeof record.reason === "string"
+      && timestamp(record.first_failure_at) && timestamp(record.opened_at)
+      && (record.resolved_at === null || timestamp(record.resolved_at)))) {
+      throw new Error("Invalid incident history");
+    }
+    return records;
+  },
+  async checks(id: string, query: CheckQuery = {}, signal?: AbortSignal) {
     const params = new URLSearchParams();
     if (query.limit !== undefined) params.set("limit", String(query.limit));
     if (query.before !== undefined) params.set("before", String(query.before));
-    return request<CheckPage>(path(id) + "/checks" + (params.size ? "?" + params : ""), "GET", signal);
+    const page = await request<CheckPage>(path(id) + "/checks" + (params.size ? "?" + params : ""), "GET", signal);
+    const cursor = page.next_before;
+    if ((cursor !== null && (!Number.isSafeInteger(cursor) || cursor <= 0 || cursor >= (query.before ?? Infinity)))
+      || !Array.isArray(page.checks) || !page.checks.every((check) =>
+        check && Number.isSafeInteger(check.job_id) && timestamp(check.checked_at)
+        && ["success", "failure", "timeout"].includes(check.outcome)
+        && (check.http_status === null || Number.isInteger(check.http_status))
+        && (check.latency_ms === null || Number.isInteger(check.latency_ms))
+        && (check.error_message === null || typeof check.error_message === "string"))) {
+      throw new Error("Invalid check history");
+    }
+    return page;
   },
 };

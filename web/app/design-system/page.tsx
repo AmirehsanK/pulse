@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
+import { IncidentTimeline } from "../../components/monitoring/incident-timeline";
 import { MonitorRow } from "../../components/monitoring/monitor-row";
 import { StatusBadge } from "../../components/ui/status-badge";
 import { Controls } from "./controls";
-import { monitors } from "../../lib/fixtures";
+import { incidents, monitors } from "../../lib/fixtures";
 import { ThemeIcon } from "../shell";
 import { GuideNavigation } from "./navigation";
 import "./guide.css";
@@ -173,6 +174,18 @@ export default function DesignSystem() {
           <Pair>
             {Object.entries(monitors).map(([key, item]) => (
               <MonitorRow key={key} monitor={item} heading="h3" />
+            ))}
+          </Pair>
+        </section>
+
+        <section aria-labelledby="timeline">
+          <h2 id="timeline" tabIndex={-1}>Incident timeline</h2>
+          <p>Open History from a monitor with Enter. Confirmed duration starts when the incident opens.
+            An open incident shows elapsed time as of the last refresh. Recovery stops the clock.
+            These read-only events stay out of the Tab order.</p>
+          <Pair>
+            {incidents.map((incident) => (
+              <IncidentTimeline key={incident.id} incident={incident} asOf={new Date(incident.resolved_at)} />
             ))}
           </Pair>
         </section>
