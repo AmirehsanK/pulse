@@ -134,3 +134,9 @@ h1 + p { margin-block-start: var(--space-2); }
 .field span { margin-block-start: var(--space-2); color: var(--muted); }
 .field [aria-invalid] { border-color: var(--field-error); }
 .field [aria-invalid] + span { color: var(--field-error); }
+.pulse-button.secondary:enabled {
+  border: 1px solid var(--field-border);
+  color: var(--action);
+  background: var(--surface);
+}
+.pulse-button.secondary:enabled:hover { background: var(--control-selected); }

@@ -53,3 +53,10 @@ test("validation and missing records keep the Go error message and status", asyn
   calls.mock.mockImplementation(async () => Response.json([{}]));
   await assert.rejects(client.list());
 });
+
+test("malformed writes cannot replace a known reading", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => Response.json({ id }));
+  await assert.rejects(client.create(createMonitor), /Invalid monitor response/);
+  await assert.rejects(client.pause(id), /Invalid monitor response/);
+  await assert.rejects(client.resume(id), /Invalid monitor response/);
+});

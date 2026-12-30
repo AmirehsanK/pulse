@@ -6,6 +6,7 @@
 
 :root, [data-theme] {
   --canvas: light-dark(var(--slate-50), var(--slate-950));
+  --scrim: color-mix(in srgb, var(--slate-950) 55%, transparent);
   --surface: light-dark(var(--white), var(--slate-850));
   --ink: light-dark(var(--slate-900), var(--slate-100));
   --muted: light-dark(var(--slate-600), var(--slate-300));

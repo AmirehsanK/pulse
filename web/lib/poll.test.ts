@@ -44,3 +44,25 @@ test("offline and disposal abort reads and ignore their late successes and failu
   await last;
   assert.deepEqual(events.map((e) => e.phase), ["refreshing", "offline", "refreshing", "ready", "refreshing"]);
 });
+
+test("a write supersedes a slow read and survives a failed follow-up refresh", async () => {
+  const pending = Promise.withResolvers<number>();
+  const events: Feed<number>[] = [];
+  let reads = 0;
+  const poller = createPoller(async () => {
+    if (++reads === 1) return 1;
+    if (reads === 2) return pending.promise;
+    throw new Error("unavailable");
+  }, (state) => events.push(state));
+  await poller.refresh();
+  const stamp = events.at(-1)?.refreshedAt;
+  const obsolete = poller.refresh();
+  poller.reconcile(() => 2, true);
+  pending.resolve(1);
+  await obsolete;
+  assert.deepEqual(events.at(-1), { data: 2, refreshedAt: stamp, phase: "failed" });
+  poller.reconcile(() => 3, false);
+  assert.deepEqual(events.at(-1), { data: 3, refreshedAt: stamp, phase: "offline" });
+  assert.equal(reads, 3);
+  poller.stop();
+});

@@ -100,8 +100,8 @@ docs/design-system.md          this plan
 ### PR 2 • Build the first usable screen
 
 - [x] Share badges, buttons, fields and a responsive monitor row between the guide and live list.
-- [ ] Implement Add monitor with explicit labels, URL validation, positive intervals and a timeout shorter than the interval. Keep entered values after an API error.
-- [ ] Connect the list and form to the Go API. Create a test monitor against a controlled local fixture. Render Unknown until the first completed check.
+- [x] Implement Add monitor with explicit labels, URL validation, positive intervals and a timeout shorter than the interval. Keep entered values after an API error.
+- [x] Connect the list and form to the Go API. Create a test monitor against a controlled local fixture. Render Unknown until the first completed check.
 
 ### PR 3 • Prove the outage and recovery flow
 

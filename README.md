@@ -2,7 +2,7 @@
 
 Pulse is a self-hosted uptime monitor for personal websites and APIs. When a service fails repeatedly, Pulse opens one incident, queues an alert and sends a recovery notice when the service comes back.
 
-**Project status — Early development.** The Go worker checks trusted HTTP endpoints. The API records observations in PostgreSQL, tracks incidents and queues Discord notifications. A separate notifier delivers opening and recovery alerts to Discord. The [local dashboard](#run-the-web-app) displays the latest monitor readings.
+**Project status — Early development.** The Go worker checks trusted HTTP endpoints. The API records observations in PostgreSQL, tracks incidents and queues Discord notifications. A separate notifier delivers opening and recovery alerts to Discord. The [local dashboard](#run-the-web-app) lets you create, search, pause and resume monitors and inspect their latest readings.
 
 ![Pulse design guide showing a recovered checkout API, recent checks, and color tokens](docs/design-system.png)
 
@@ -201,7 +201,9 @@ npm ci
 npm run dev
 ```
 
-Open [Monitors](http://127.0.0.1:3000/monitors). The page refreshes ten seconds after each request finishes. **Last successful refresh** records when the browser received the list. **Last check** and **Check overdue** come from Go. A failed refresh keeps the previous results and retries automatically. Going offline stops polling until the browser reconnects. To check this, switch the browser offline and back online while the page is open.
+Open [Monitors](http://127.0.0.1:3000/monitors) and choose **Add monitor**. With the local stack above, use `http://127.0.0.1:9000/health`. Enter a name and a check interval of at least two seconds. The timeout must be positive and shorter than the interval. Press Enter to create or Escape to cancel. Go enforces the trusted origins. A rejected request keeps your entries.
+
+Search by name or URL. Each status count reflects the search before the status filter is applied. **Pause** stops scheduling checks. **Resume** makes the monitor due immediately. New and resumed monitors are **Unknown** until Go records a check. The page refreshes ten seconds after each request finishes. **Last successful refresh** records when the browser received the list. **Last check** and **Check overdue** come from Go. A failed refresh keeps the previous results and retries automatically. Going offline stops polling until the browser reconnects. To check this, switch the browser offline and back online while the page is open.
 
 The [typed client](web/lib/monitor-client.ts) calls same-origin `/api/v1/monitors` routes. The [Next.js handler](web/lib/monitor-proxy.ts) sends only documented monitor operations to `http://127.0.0.1:8080`. It accepts only `limit` and `before` on check history, requires a matching local Origin on writes, and blocks redirects. Keep database and webhook settings in the Go processes. Run the web server on loopback only. The development API has no authentication.
 
@@ -221,6 +223,8 @@ npm run build
 npx playwright install chromium --only-shell
 npm run test:browser
 ```
+
+To exercise the real create, pause and resume flow, run `PULSE_LIVE_TEST=1 npm run test:browser -- live.spec.ts` after building, with the API, database, worker and healthy local target running as described above. The test creates a uniquely named monitor and removes it in cleanup. The default browser suite uses intercepted API responses and skips this live test.
 
 Use `npm start` to serve the production build on port 3000.
 
