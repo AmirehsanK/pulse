@@ -2,7 +2,7 @@
 
 Pulse is a self-hosted uptime monitor for personal websites and APIs. When a service fails repeatedly, Pulse opens one incident, queues an alert and sends a recovery notice when the service comes back.
 
-**Project status — Early development.** The Go worker checks trusted HTTP endpoints. The API records observations in PostgreSQL, tracks incidents and queues Discord notifications. A separate notifier delivers opening and recovery alerts to Discord.
+**Project status — Early development.** The Go worker checks trusted HTTP endpoints. The API records observations in PostgreSQL, tracks incidents and queues Discord notifications. A separate notifier delivers opening and recovery alerts to Discord. The [local dashboard](#run-the-web-app) displays the latest monitor readings.
 
 ![Pulse design guide showing a recovered checkout API, recent checks, and color tokens](docs/design-system.png)
 
@@ -191,7 +191,7 @@ curl "$base/$id/incidents"
 
 ## Run the web app
 
-The [Next.js workspace](web/) has a monitor preview at [127.0.0.1:3000](http://127.0.0.1:3000). Switch between a never-checked monitor, a timeout and a stale success. Expand the JSON to inspect the sample. All examples come from [OpenAPI](contracts/openapi.yaml), so you can run this preview without the Go services.
+For live data, [start the development database and API](#run-the-go-services-locally), [create a local monitor](#try-the-monitor-api) and [run the target and worker](#run-automated-checks). The isolated Compose outage demo has no published API port. The [sample snapshots](http://127.0.0.1:3000/) and design guide work without Go.
 
 Use Node.js 26.x with npm. [web/.nvmrc](web/.nvmrc) pins the version used in CI. From the repository root, run the following commands. With nvm, run `nvm install` after entering `web/`.
 
@@ -201,7 +201,11 @@ npm ci
 npm run dev
 ```
 
-Open the [design system](http://127.0.0.1:3000/design-system) to compare the light and dark samples. Use the header to choose **System**, **Light** or **Dark** on either page. The default follows your device. Only explicit light and dark choices are saved. Selecting System clears the override.
+Open [Monitors](http://127.0.0.1:3000/monitors). The page refreshes ten seconds after each request finishes. **Last successful refresh** records when the browser received the list. **Last check** and **Check overdue** come from Go. A failed refresh keeps the previous results and retries automatically. Going offline stops polling until the browser reconnects. To check this, switch the browser offline and back online while the page is open.
+
+The [typed client](web/lib/monitor-client.ts) calls same-origin `/api/v1/monitors` routes. The [Next.js handler](web/lib/monitor-proxy.ts) sends only documented monitor operations to `http://127.0.0.1:8080`. It accepts only `limit` and `before` on check history, requires a matching local Origin on writes, and blocks redirects. Keep database and webhook settings in the Go processes. Run the web server on loopback only. The development API has no authentication.
+
+Open the [design system](http://127.0.0.1:3000/design-system) to compare the light and dark samples. Use the header to choose **System**, **Light** or **Dark** on any page. The default follows your device. Only explicit light and dark choices are saved. Selecting System clears the override.
 
 Use Tab and Enter to jump to **Persian RTL**. Open both detail rows and compare the mirrored controls, hostnames, measurements and UTC timestamps. The chart always reads from oldest to newest, left to right.
 
@@ -235,7 +239,7 @@ go build ./...
 go test -race ./...
 ```
 
-The web job checks generated files, TypeScript, fixtures and the production build, then runs the guide tests in Chromium. The Compose job runs the same outage test as the quickstart, prints service status and logs on failure, and tears down the demo. A separate PostgreSQL job starts Compose on a fresh runner, applies migrations, recreates the container with its original volume, reapplies migrations and runs the SQL and API integration tests. To include the PostgreSQL tests locally, set `PULSE_TEST_DATABASE_URL` to a separate, empty migrated test database and run `go test -count=1 -v ./internal/api`. Integration tests skip when the variable is unset. The claim and result tests require an empty monitor list because they claim any available job.
+The web job checks generated files, TypeScript, fixtures and the production build, then runs the design guide and monitor refresh tests in Chromium. The Compose job runs the same outage test as the quickstart, prints service status and logs on failure, and tears down the demo. A separate PostgreSQL job starts Compose on a fresh runner, applies migrations, recreates the container with its original volume, reapplies migrations and runs the SQL and API integration tests. To include the PostgreSQL tests locally, set `PULSE_TEST_DATABASE_URL` to a separate, empty migrated test database and run `go test -count=1 -v ./internal/api`. Integration tests skip when the variable is unset. The claim and result tests require an empty monitor list because they claim any available job.
 
 ## Try the offline design guide
 

@@ -2,16 +2,8 @@
 
 import "./preview.css";
 import { useState } from "react";
-import type { MonitorStatus } from "../lib/api";
+import { Status } from "./status";
 import { monitors } from "../lib/fixtures";
-
-const statusLabels = {
-  unknown: "? Unknown",
-  up: "✓ Up",
-  degraded: "! Degraded",
-  down: "↓ Down",
-  paused: "Ⅱ Paused",
-} satisfies Record<MonitorStatus, string>;
 
 const snapshots = [
   {
@@ -58,9 +50,7 @@ export default function Home() {
           <div aria-live="polite" aria-atomic="true">
             <div className="summary">
               <h2>{monitor.name}</h2>
-              <span className={`status ${monitor.status}`}>
-                {statusLabels[monitor.status]}
-              </span>
+              <Status status={monitor.status} />
             </div>
             <code>
               {monitor.url.slice(0, pathStart)}
