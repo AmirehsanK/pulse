@@ -40,6 +40,12 @@ function validReading(m: Monitor) {
     && ["unknown", "up", "degraded", "down", "paused"].includes(m.status);
 }
 
+async function write(url: string, signal?: AbortSignal, config?: CreateMonitor) {
+  const result = await request<Monitor>(url, "POST", signal, config);
+  if (!validReading(result)) throw new Error("Invalid monitor response");
+  return result;
+}
+
 export const monitorClient = {
   async list(signal?: AbortSignal) {
     const records = await request<Monitor[]>(root, "GET", signal);
@@ -49,12 +55,12 @@ export const monitorClient = {
     return records;
   },
   get: (id: string, signal?: AbortSignal) => request<Monitor>(path(id), "GET", signal),
-  create: (config: CreateMonitor, signal?: AbortSignal) => request<Monitor>(root, "POST", signal, config),
+  create: (config: CreateMonitor, signal?: AbortSignal) => write(root, signal, config),
   update: (id: string, config: UpdateMonitor, signal?: AbortSignal) =>
     request<Monitor>(path(id), "PATCH", signal, config),
   remove: (id: string, signal?: AbortSignal) => request<void>(path(id), "DELETE", signal),
-  pause: (id: string, signal?: AbortSignal) => request<Monitor>(path(id) + "/pause", "POST", signal),
-  resume: (id: string, signal?: AbortSignal) => request<Monitor>(path(id) + "/resume", "POST", signal),
+  pause: (id: string, signal?: AbortSignal) => write(path(id) + "/pause", signal),
+  resume: (id: string, signal?: AbortSignal) => write(path(id) + "/resume", signal),
   incidents: (id: string, signal?: AbortSignal) =>
     request<IncidentHistory>(path(id) + "/incidents", "GET", signal),
   checks(id: string, query: CheckQuery = {}, signal?: AbortSignal) {

@@ -1,5 +1,6 @@
 :root, [data-theme] {
   --panel-bg: var(--surface);
+  --dialog-backdrop: var(--scrim);
   --panel-border: var(--line);
   --panel-radius: var(--radius-2);
   --control-radius: var(--radius-1);

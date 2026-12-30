@@ -44,6 +44,15 @@ export function createPoller<T>(
 
   return {
     refresh,
+    // A confirmed write supersedes reads started before it. Keep the original
+    // list timestamp until the full refresh succeeds.
+    reconcile(update: (current: T) => T, online: boolean) {
+      if (stopped || last.data === undefined) return;
+      cancel();
+      last = { ...last, data: update(last.data) };
+      if (online) void refresh();
+      else publish({ ...last, phase: "offline" });
+    },
     offline() {
       if (stopped) return;
       cancel();

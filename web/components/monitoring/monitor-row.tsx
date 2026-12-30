@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Monitor } from "../../lib/api";
 import { Field } from "../ui/field";
 import { StatusBadge } from "../ui/status-badge";
@@ -8,8 +9,9 @@ export function Timestamp({ value }: { value: string }) {
   return <time dir="ltr" dateTime={value}>{utc} UTC</time>;
 }
 
-export function MonitorRow({ monitor, heading: Heading = "h2" }: {
+export function MonitorRow({ monitor, heading: Heading = "h2", action }: {
   monitor: Monitor;
+  action?: ReactNode;
   heading?: "h2" | "h3";
 }) {
   return (
@@ -19,6 +21,7 @@ export function MonitorRow({ monitor, heading: Heading = "h2" }: {
           <Heading><bdi>{monitor.name}</bdi></Heading>
           <StatusBadge status={monitor.status} />
           {monitor.stale && <span className="overdue">Check overdue</span>}
+          {action}
         </div>
         <Field label="Endpoint URL" textarea={{ rows: 2, dir: "ltr", value: monitor.url, readOnly: true }} />
       </div>
