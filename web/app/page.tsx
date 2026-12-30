@@ -2,7 +2,7 @@
 
 import "./preview.css";
 import { useState } from "react";
-import { Status } from "./status";
+import { StatusBadge } from "../components/ui/status-badge";
 import { monitors } from "../lib/fixtures";
 
 const snapshots = [
@@ -50,7 +50,7 @@ export default function Home() {
           <div aria-live="polite" aria-atomic="true">
             <div className="summary">
               <h2>{monitor.name}</h2>
-              <Status status={monitor.status} />
+              <StatusBadge status={monitor.status} />
             </div>
             <code>
               {monitor.url.slice(0, pathStart)}

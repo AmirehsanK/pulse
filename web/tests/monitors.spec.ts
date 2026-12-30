@@ -70,3 +70,22 @@ test("a failed first load cannot masquerade as an empty list", async ({ page }) 
   await expect(page.getByRole("article")).toHaveCount(0);
   await expect(page.locator(".feed-header time")).toHaveCount(0);
 });
+
+test("long names and copyable endpoint URLs wrap without losing the reading", async ({ page }) => {
+  const name = "پرداخت " + "checkout".repeat(15);
+  const url = "https://checkout.example.com/" + "health".repeat(18);
+  await page.route(api, (route) => route.fulfill({ json: [{ ...monitors.healthy, name, url }] }));
+  await page.goto("/monitors");
+  const row = page.getByRole("article");
+  await expect(row.getByRole("heading")).toHaveText(name);
+  const field = row.getByLabel("Endpoint URL");
+  await expect(field).toHaveValue(url);
+  await expect(field).not.toBeEditable();
+  await expect(field).toHaveCSS("direction", "ltr");
+  await expect(row.locator("time")).toHaveCSS("direction", "ltr");
+  for (const width of [320, 360, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    expect(await field.evaluate((el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
+  }
+});

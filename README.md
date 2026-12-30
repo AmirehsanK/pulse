@@ -207,6 +207,8 @@ The [typed client](web/lib/monitor-client.ts) calls same-origin `/api/v1/monitor
 
 Open the [design system](http://127.0.0.1:3000/design-system) to compare the light and dark samples. Use the header to choose **System**, **Light** or **Dark** on any page. The default follows your device. Only explicit light and dark choices are saved. Selecting System clears the override.
 
+In [Fields & buttons](http://127.0.0.1:3000/design-system#controls), Tab to the sample URL button and press Space. Each theme has an independent example. No request is sent. Compare the six [monitor snapshots](http://127.0.0.1:3000/design-system#rows) with the live list. Tab to any read-only endpoint URL to select and copy it.
+
 Use Tab and Enter to jump to **Persian RTL**. Open both detail rows and compare the mirrored controls, hostnames, measurements and UTC timestamps. The chart always reads from oldest to newest, left to right.
 
 Stop the dev server with Ctrl+C. From `web/`, run the checks below. The browser suite starts and stops its own production server on loopback port 3130. Install the matching Chromium shell once after installing or updating Playwright.
