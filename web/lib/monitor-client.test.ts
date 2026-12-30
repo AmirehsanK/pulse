@@ -60,3 +60,11 @@ test("malformed writes cannot replace a known reading", async (t) => {
   await assert.rejects(client.pause(id), /Invalid monitor response/);
   await assert.rejects(client.resume(id), /Invalid monitor response/);
 });
+
+test("history rejects invalid event dates and cursors that cannot advance", async (t) => {
+  const calls = t.mock.method(globalThis, "fetch", async () =>
+    Response.json([{ ...incidents[0], opened_at: "not a date" }]));
+  await assert.rejects(client.incidents(id), /Invalid incident history/);
+  calls.mock.mockImplementation(async () => Response.json({ ...checks, next_before: 48 }));
+  await assert.rejects(client.checks(id, { before: 48 }), /Invalid check history/);
+});

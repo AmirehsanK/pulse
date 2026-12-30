@@ -8,14 +8,6 @@
 .feed-header { margin-block-end: var(--space-5); }
 .feed-header time { display: inline-block; }
 .monitor-feed p, .monitor-feed [role="alert"] { font-size: var(--text-small); }
-.connection-note {
-  padding: var(--space-4);
-  border-inline-start: var(--space-1) solid var(--degraded);
-  border-radius: var(--control-radius);
-  background: color-mix(in srgb, var(--degraded) 9%, var(--surface));
-  color: var(--ink);
-  margin-block-end: var(--space-5);
-}
 .empty-feed { padding: var(--space-7) var(--panel-padding); text-align: center; }
 .empty-feed button, .feed-footer { margin-block-start: var(--space-4); }
 .feed-footer a { gap: var(--space-2); }
@@ -40,7 +32,7 @@
 }
 .filters span { margin-inline-start: var(--space-1); font-family: var(--mono); }
 .result-count { margin-block: var(--space-4) var(--space-3); }
-.reading-title button { margin-inline-start: auto; }
+.reading-title .actions { margin-inline-start: auto; }
 .monitor-feed [role="alert"]:not(:empty) {
   margin-block: var(--space-4);
   color: var(--field-error);

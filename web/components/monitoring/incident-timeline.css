@@ -1,0 +1,40 @@
+.incident { padding: var(--panel-padding); font-size: var(--text-small); overflow-wrap: anywhere; }
+.incident-title, .incident p {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: space-between;
+}
+.incident + .incident { margin-block-start: var(--space-4); }
+.incident-title { font-weight: 600; }
+.incident-title h3 { font-size: var(--text-body); }
+.incident ol { margin: var(--space-5) 0; padding: 0; list-style: none; }
+.incident li {
+  position: relative;
+  padding-inline-start: var(--space-5);
+  font-weight: 600;
+}
+.incident li:not(:last-child) { padding-block-end: var(--space-5); }
+.incident li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  inset-block: 10px -10px;
+  inset-inline-start: 5px;
+  border-inline-start: 2px solid var(--line);
+}
+.incident li::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 5px;
+  inset-inline-start: 0;
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: var(--radius-round);
+  background: var(--down);
+}
+.incident li:first-child::after { background: var(--degraded); }
+.incident li.recovery::after { background: var(--up); }
+.incident time { display: block; font-weight: 400; margin-block-start: var(--space-1); color: var(--muted); }
+.incident p { padding-block-start: var(--space-4); border-block-start: 1px solid var(--line); }
+.incident strong { font-size: var(--text-body); color: var(--ink); }

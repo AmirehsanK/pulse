@@ -112,6 +112,6 @@
 .specimens { padding: var(--panel-padding); }
 .examples { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .field + .examples { margin-block-start: var(--space-4); }
-@media (max-height: 480px) {
+@media (max-height: 540px) {
   .guide-nav { position: static; }
 }

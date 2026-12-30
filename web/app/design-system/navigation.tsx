@@ -10,6 +10,7 @@ const sections = [
   ["badges", "Status badges", "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-13 0 3 3 5-6"],
   ["controls", "Fields & buttons", "M3 5h18v14H3zM7 9v6m4-3h6"],
   ["rows", "Monitor rows", "M3 4h18v6H3zM3 14h18v6H3z"],
+  ["timeline", "Incident timeline", "M5 4v16M10 4h10M10 12h7M10 20h10"],
   ["rtl", "Persian RTL", "M2 5h12M8 2v3M5 8l6 7m1-10c0 5-5 10-10 12m10 4 5-12 5 12m-8-4h6"],
 ] as const;
 

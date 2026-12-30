@@ -140,3 +140,11 @@ h1 + p { margin-block-start: var(--space-2); }
   background: var(--surface);
 }
 .pulse-button.secondary:enabled:hover { background: var(--control-selected); }
+.connection-note {
+  padding: var(--space-4);
+  border-inline-start: var(--space-1) solid var(--degraded);
+  border-radius: var(--control-radius);
+  background: color-mix(in srgb, var(--degraded) 9%, var(--surface));
+  color: var(--ink);
+  margin-block-end: var(--space-5);
+}

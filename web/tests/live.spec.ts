@@ -31,6 +31,9 @@ test("create, observe, pause and resume against the local Go worker", async ({ p
     await row.getByRole("button", { name: /Resume/ }).click();
     expect((await (await resumed).json()).status).toBe("unknown");
     await expect(row.locator(".status")).toHaveText("✓ Up", { timeout: 20_000 });
+    await row.getByRole("link", { name: /History/ }).click();
+    await expect(page.getByRole("region", { name: "Recent checks" }).getByText("Success · HTTP 200").first()).toBeVisible();
+    await expect(page.getByText("No incidents recorded.")).toBeVisible();
   } finally {
     // Remove only the monitor created by this run.
     const cleanup = await request.delete(api + "/" + monitor.id, { headers: { Origin: baseURL! } });
