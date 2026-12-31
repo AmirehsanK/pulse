@@ -78,6 +78,31 @@ Stop the demo and discard its in-memory data when finished.
 docker compose -p pulse-demo -f compose.demo.yaml down
 ```
 
+## Verify the dashboard release
+
+The [release test](web/release/outage.spec.ts) uses the real Go services and a fresh PostgreSQL database. From a clean checkout, install Docker Compose with `!override` support, Google Chrome and the Node version in `web/.nvmrc`. Run these commands from the repository root in a POSIX shell.
+
+```sh
+npm ci --prefix web
+tests/outage/release.sh
+```
+
+The script uses its own Compose project on `127.0.0.1:3101`. You can leave the interactive demo on port 3100 running. Chrome creates Checkout API with a six-second interval. Each step waits for a new observation and checks the displayed status. Expect the following sequence.
+
+```text
+Check 1 — HTTP 200, Up
+Check 2 — HTTP 503, Degraded
+Check 3 — HTTP 503, Degraded
+Check 4 — HTTP 503, Down
+Check 5 — HTTP 503, Down
+Check 6 — HTTP 200, Up
+6 unique checks, 1 resolved incident, 2 queued alerts, 2 confirmed stub deliveries
+```
+
+At check four, the [Go test helper](tests/outage/outage_test.go) resubmits the opening result inside the API container. The original lease stays there. After recovery, Chrome pauses scheduling while the helper verifies the database and stub. The timeline must match checks two, four and six. The test interrupts one history refresh, checks that the previous readings survive, then resumes, renames and permanently deletes the monitor. Look for a passing Playwright result after the delivery summary.
+
+The script tears down its project on success, failure or interruption. On failure, inspect the last completed check, service health, job IDs, HTTP codes and incident and delivery counts. Diagnostics omit raw service logs, webhook contents and lease tokens. The **Browser demo and isolation** CI job runs this test alongside the existing smoke checks. The isolated six-check backend test runs in its own job.
+
 ## Run the Go services locally
 
 Use Go 1.26.0 or later and Docker Compose. From the repository root, run `go build ./...` and `go test ./...`. To try just the health probe, run `go run ./cmd/api` without `POSTGRES_PASSWORD` and request `curl -i http://127.0.0.1:8080/health`. The process returns HTTP 200 while monitor routes return 503 until configured.

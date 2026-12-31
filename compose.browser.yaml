@@ -20,7 +20,7 @@ services:
       api: {condition: service_healthy}
       target: {condition: service_healthy}
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3100/api/v1/monitors').then(async r => { if (!r.ok || !Array.isArray(await r.json())) process.exit(1) })"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:' + process.env.PORT + '/api/v1/monitors').then(async r => { if (!r.ok || !Array.isArray(await r.json())) process.exit(1) })"]
       interval: 5s
       timeout: 3s
       retries: 15

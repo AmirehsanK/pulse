@@ -64,17 +64,23 @@ func await(t *testing.T, what string, ready func() bool) {
 	}
 }
 
+func demoDB(t *testing.T, ctx context.Context) *pgx.Conn {
+	t.Helper()
+	db, err := pgx.Connect(ctx, "host=127.0.0.1 port=5432 dbname=pulse user=pulse password=pulse-demo-only sslmode=disable")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close(context.Background()) })
+	return db
+}
+
 func TestOutage(t *testing.T) {
 	if os.Getenv("PULSE_DEMO") != "1" {
 		t.Skip("run inside the isolated Compose demo")
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 70*time.Second)
 	defer cancel()
-	db, err := pgx.Connect(ctx, "host=127.0.0.1 port=5432 dbname=pulse user=pulse password=pulse-demo-only sslmode=disable")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close(context.Background())
+	db := demoDB(t, ctx)
 	var previous []string
 	request(t, "GET", webhook, nil, 200, &previous)
 	request(t, "PUT", target+"/mode/ok", nil, 204, nil)
@@ -116,18 +122,62 @@ func TestOutage(t *testing.T) {
 		}
 	}
 	request(t, "POST", path+"/pause", nil, 200, nil)
+	verifyOutage(t, ctx, db, m.ID, page.Checks, len(previous))
+}
+
+// TestBrowserOutage is invoked only by compose exec in a fresh release project.
+// Keep the lease and the internal submission inside the API container.
+func TestBrowserOutage(t *testing.T) {
+	action := os.Getenv("PULSE_BROWSER_OUTAGE")
+	if action == "" {
+		t.Skip("requires the browser release project")
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
+	defer cancel()
+	db := demoDB(t, ctx)
+	var records []monitor.Record
+	request(t, "GET", monitors, nil, 200, &records)
+	if len(records) != 1 || records[0].Name != "Checkout API" || records[0].URL != target+"/health" {
+		t.Fatal("expected only the browser fixture")
+	}
+	m := records[0]
+	var page struct {
+		Checks []monitor.Check `json:"checks"`
+	}
+	request(t, "GET", monitors+"/"+m.ID+"/checks", nil, 200, &page)
+	switch action {
+	case "replay":
+		if len(page.Checks) != 4 || m.Status != monitor.Down {
+			t.Fatal("expected the fourth check to open an incident")
+		}
+		replay(t, ctx, db, page.Checks[0])
+	case "verify":
+		if m.Status != monitor.Paused {
+			t.Fatal("pause the monitor after recovery")
+		}
+		verifyOutage(t, ctx, db, m.ID, page.Checks, 0)
+	default:
+		t.Fatal("invalid browser outage action")
+	}
+}
+
+func verifyOutage(t *testing.T, ctx context.Context, db *pgx.Conn, id string, history []monitor.Check, previous int) {
+	t.Helper()
+	if len(history) != 6 {
+		t.Fatalf("expected six checks, got %d", len(history))
+	}
 	var incidents []monitor.Incident
-	request(t, "GET", path+"/incidents", nil, 200, &incidents)
+	request(t, "GET", monitors+"/"+id+"/incidents", nil, 200, &incidents)
 	if len(incidents) != 1 || incidents[0].ResolvedAt == nil {
 		t.Fatalf("expected one resolved incident, got %+v", incidents)
 	}
 	incident := incidents[0]
-	if !incident.FirstFailureAt.Equal(page.Checks[4].CheckedAt) || !incident.OpenedAt.Equal(page.Checks[2].CheckedAt) || !incident.ResolvedAt.Equal(page.Checks[0].CheckedAt) {
+	if !incident.FirstFailureAt.Equal(history[4].CheckedAt) || !incident.OpenedAt.Equal(history[2].CheckedAt) || !incident.ResolvedAt.Equal(history[0].CheckedAt) {
 		t.Fatal("incident timestamps do not match checks 2, 4 and 6")
 	}
 	var checks, unique int
-	err = db.QueryRow(ctx, `SELECT count(*),count(DISTINCT r.job_id) FROM check_results r
-        JOIN check_jobs j ON j.id=r.job_id WHERE j.monitor_id=$1`, m.ID).Scan(&checks, &unique)
+	err := db.QueryRow(ctx, `SELECT count(*),count(DISTINCT r.job_id) FROM check_results r
+        JOIN check_jobs j ON j.id=r.job_id WHERE j.monitor_id=$1`, id).Scan(&checks, &unique)
 	if err != nil || checks != 6 || unique != 6 {
 		t.Fatalf("results %d, unique jobs %d, error %v", checks, unique, err)
 	}
@@ -142,13 +192,13 @@ func TestOutage(t *testing.T) {
 	})
 	var messages []string
 	request(t, "GET", webhook, nil, 200, &messages)
-	if len(messages) != len(previous)+2 {
-		t.Fatalf("received %d new webhook calls, want 2", len(messages)-len(previous))
+	if len(messages) != previous+2 {
+		t.Fatalf("received %d new webhook calls, want 2", len(messages)-previous)
 	}
-	got := messages[len(previous):]
+	got := messages[previous:]
 	if !strings.HasPrefix(got[0], "Down · Checkout API · ") || !strings.HasSuffix(got[0], "HTTP 503") ||
 		!strings.HasPrefix(got[1], "Recovered · Checkout API · ") || !strings.Contains(got[1], "Outage duration") {
-		t.Fatalf("unexpected messages %q", got)
+		t.Fatal("unexpected opening or recovery message")
 	}
 	t.Log("6 unique checks, 1 resolved incident, 2 queued alerts, 2 confirmed stub deliveries")
 }

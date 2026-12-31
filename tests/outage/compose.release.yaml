@@ -1,0 +1,8 @@
+# Run beside the interactive demo, keeping its database and fixture untouched.
+services:
+  db:
+    ports: !override
+      - "127.0.0.1:3101:3101"
+  web:
+    environment:
+      PORT: "3101"
