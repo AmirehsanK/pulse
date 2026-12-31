@@ -6,6 +6,43 @@ Pulse is a self-hosted uptime monitor for personal websites and APIs. When a ser
 
 ![Pulse design guide showing a recovered checkout API, recent checks, and color tokens](docs/design-system.png)
 
+## Try the dashboard in Docker Compose
+
+Start Docker with a recent Compose plugin supporting `!reset`. From a clean checkout run the following command at the repository root. The first build downloads images and dependencies. You need no local Node or Go installation, environment file, database or Discord account.
+
+```sh
+docker compose -p pulse-browser -f compose.demo.yaml -f compose.browser.yaml up -d --build --wait --wait-timeout 120
+```
+
+Open [Monitors](http://127.0.0.1:3100/monitors). Choose **Add monitor**, enter a name and use `http://127.0.0.1:9000/health` with a 3 second interval and a 1 second timeout. This URL belongs to the worker's network namespace. The worker checks it even though your browser cannot reach the demo target directly. Open **History** to see the first HTTP 200.
+
+The [browser overlay](compose.browser.yaml) publishes only `127.0.0.1:3100`. Next.js serves the page and its [same-origin proxy](web/lib/monitor-proxy.ts) forwards allowed monitor operations to Go on the shared container loopback. Private worker routes, fixture controls and the webhook have no browser proxy. Compose lists the published port on `db` because it owns that network namespace. PostgreSQL listens only on the internal loopback and uses temporary memory-backed storage. The API uses fixed demo settings and the notifier sends only to the bundled webhook stub. The development database and exported Discord settings are ignored.
+
+Check health through the proxy (an empty list is healthy), inspect containers and check stub delivery counts.
+
+```sh
+curl -fsS http://127.0.0.1:3100/api/v1/monitors
+docker compose -p pulse-browser -f compose.demo.yaml -f compose.browser.yaml ps -a
+docker compose -p pulse-browser -f compose.demo.yaml -f compose.browser.yaml logs --tail=30 webhook
+```
+
+Run these commands **one at a time**. Wait for the corresponding new check in History before switching again. Use **Refresh** to see results sooner. The fixture affects every monitor using that target. Three consecutive failures with the default threshold open an incident. The next success resolves it.
+
+```sh
+# HTTP 503
+docker compose -p pulse-browser -f compose.demo.yaml -f compose.browser.yaml exec -T web node target-mode.mjs fail
+# Timeout
+docker compose -p pulse-browser -f compose.demo.yaml -f compose.browser.yaml exec -T web node target-mode.mjs timeout
+# HTTP 200
+docker compose -p pulse-browser -f compose.demo.yaml -f compose.browser.yaml exec -T web node target-mode.mjs ok
+```
+
+Stop the browser project and discard its monitors and history. Repeat the startup command for a fresh session.
+
+```sh
+docker compose -p pulse-browser -f compose.demo.yaml -f compose.browser.yaml down
+```
+
 ## Try an outage in Docker Compose
 
 From a clean checkout, start Docker and run this command from the repository root. The first build downloads the base images and Go modules. You only need Docker with Compose.
@@ -257,7 +294,9 @@ go build ./...
 go test -race ./...
 ```
 
-The web job checks generated files, TypeScript, fixtures and the production build, then runs browser interactions, axe accessibility scans, contrast checks, Chrome zoom and screenshot comparisons. The Compose job runs the same outage test as the quickstart, prints service status and logs on failure, and tears down the demo. A separate PostgreSQL job starts Compose on a fresh runner, applies migrations, recreates the container with its original volume, reapplies migrations and runs the SQL and API integration tests. To include the PostgreSQL tests locally, set `PULSE_TEST_DATABASE_URL` to a separate, empty migrated test database and run `go test -count=1 -v ./internal/api`. Integration tests skip when the variable is unset. The claim and result tests require an empty monitor list because they claim any available job.
+The web job checks generated files, TypeScript, fixtures and the production build, then runs browser interactions, axe accessibility scans, contrast checks, Chrome zoom and screenshot comparisons. The browser demo job checks the published port, private settings and real worker results in Chrome, then tears down the project and repeats from an empty database. To run those checks locally with Chrome and web dependencies installed, start an empty browser demo and run `npx playwright test -c demo` from `web`.
+
+The isolated Compose job runs the same outage test as the quickstart, prints service status and logs on failure, and tears down the demo. A separate PostgreSQL job starts Compose on a fresh runner, applies migrations, recreates the container with its original volume, reapplies migrations and runs the SQL and API integration tests. To include the PostgreSQL tests locally, set `PULSE_TEST_DATABASE_URL` to a separate, empty migrated test database and run `go test -count=1 -v ./internal/api`. Integration tests skip when the variable is unset. The claim and result tests require an empty monitor list because they claim any available job.
 
 ## Try the offline design guide
 

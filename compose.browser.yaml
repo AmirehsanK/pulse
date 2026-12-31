@@ -1,0 +1,26 @@
+# Overlay on compose.demo.yaml. Publish from the owner of the shared network
+# namespace. Only Next listens on its bridge interface.
+name: pulse-browser
+services:
+  db:
+    network_mode: !reset null
+    command: ["postgres", "-c", "listen_addresses=127.0.0.1"]
+    ports:
+      - "127.0.0.1:3100:3100"
+
+  target:
+    # Intentional failures of /health must not prevent a second compose up.
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9000/ready"]
+
+  web:
+    build: ./web
+    network_mode: service:db
+    depends_on:
+      api: {condition: service_healthy}
+      target: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3100/api/v1/monitors').then(async r => { if (!r.ok || !Array.isArray(await r.json())) process.exit(1) })"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
