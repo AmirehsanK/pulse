@@ -40,3 +40,43 @@ test("create, observe, pause and resume against the local Go worker", async ({ p
     expect(cleanup.status()).toBe(204);
   }
 });
+
+test("edit and permanently delete only this run's temporary monitor", async ({ page, request, baseURL }) => {
+  test.skip(process.env.PULSE_LIVE_TEST !== "1", "Requires the local Pulse stack and trusted test target");
+  const name = "Settings test " + randomUUID();
+  const api = "/api/v1/monitors";
+  const headers = { Origin: baseURL! };
+  const response = await request.post(api, { headers, data: { name, url: "http://127.0.0.1:9000/health" } });
+  expect(response.status()).toBe(201);
+  const monitor = await response.json();
+  expect(monitor.name).toBe(name);
+  expect(monitor.id).toMatch(/^[0-9a-f-]{36}$/);
+  const path = api + "/" + monitor.id;
+  let deleted = false;
+  try {
+    await page.goto("/monitors");
+    await page.getByRole("button", { name: "Settings for " + name }).click();
+    const settings = page.getByRole("dialog", { name: "Monitor settings" });
+    const renamed = "Edited " + name;
+    await settings.getByLabel("Monitor name").fill(renamed);
+    await settings.getByLabel("Failure threshold").fill("5");
+    await settings.getByRole("button", { name: "Save changes" }).click();
+    await page.getByRole("button", { name: "Settings for " + renamed }).click();
+    await expect(settings.getByLabel("Failure threshold")).toHaveValue("5");
+    expect(await (await request.get(path)).json()).toMatchObject({ name: renamed, failure_threshold: 5 });
+    await settings.getByRole("button", { name: "Delete monitor" }).click();
+    const confirmation = page.getByRole("dialog", { name: "Delete " + renamed + "?" });
+    const removal = page.waitForResponse((r) => r.url().endsWith(path) && r.request().method() === "DELETE");
+    await confirmation.getByRole("button", { name: "Permanently delete" }).click();
+    expect((await removal).status()).toBe(204);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: renamed })).toHaveCount(0);
+    expect((await request.get(path)).status()).toBe(404);
+    deleted = true;
+  } finally {
+    if (!deleted) {
+      const cleanup = await request.delete(path, { headers });
+      expect([204, 404]).toContain(cleanup.status());
+    }
+  }
+});

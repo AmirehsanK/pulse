@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { validateMonitor } from "./monitor-form.ts";
+import { monitors } from "./fixtures.ts";
+import { changedSettings, validateMonitor } from "./monitor-form.ts";
 
 function validate(overrides: Record<string, string>) {
   const form = new FormData();
@@ -32,4 +33,28 @@ test("timing fields require whole int32 seconds and a shorter timeout", () => {
     const result = validate({ timeout_seconds, name: "  " });
     assert.ok("errors" in result && result.errors.timeout_seconds && result.errors.name);
   }
+});
+
+test("settings validate both HTTP status and failure threshold as whole numbers", () => {
+  for (const value of ["", "0", "-1", "100.5", "2147483648"]) {
+    const result = validate({ expected_status: value, failure_threshold: value });
+    assert.ok("errors" in result && result.errors.expected_status && result.errors.failure_threshold);
+  }
+  for (const status of ["99", "600"]) {
+    const result = validate({ expected_status: status });
+    assert.ok("errors" in result && result.errors.expected_status);
+  }
+  for (const status of ["100", "599"]) {
+    const result = validate({ expected_status: status, failure_threshold: "1" });
+    assert.ok("config" in result);
+    assert.equal(result.config.expected_status, Number(status));
+    assert.equal(result.config.failure_threshold, 1);
+  }
+});
+
+test("PATCH includes only changed settings, independent of new readings", () => {
+  assert.deepEqual(changedSettings(monitors.healthy, monitors.outage), {});
+  assert.deepEqual(changedSettings(monitors.healthy, {
+    ...monitors.staleSuccess, name: "Renamed", expected_status: 204, failure_threshold: 1,
+  }), { name: "Renamed", expected_status: 204, failure_threshold: 1 });
 });
