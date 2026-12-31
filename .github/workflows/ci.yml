@@ -122,6 +122,17 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      - name: Install Chromium for guide tests
+      - name: Install Chromium for dashboard tests
         run: npx playwright install --with-deps chromium --only-shell
-      - run: npm run test:browser
+      - name: Check interactions, accessibility, native zoom and screenshots
+        run: npm run test:browser
+        env:
+          PULSE_ZOOM_TEST: "1"
+      - name: Save screenshot failures for review
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dashboard-screenshots
+          path: web/test-results/visual-*/*.png
+          if-no-files-found: ignore
+          retention-days: 7

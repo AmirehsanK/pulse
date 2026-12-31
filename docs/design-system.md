@@ -118,3 +118,21 @@ docs/design-system.md          this plan
 - [ ] Test 360, 768 and 1440 px, 200% zoom, both themes, and both directions. Use logical CSS properties. Isolate URLs, numbers and UTC timestamps with bidi markup. Localize human-readable text separately.
 - [ ] Run Go tests, frontend type checks, automated accessibility checks and screenshot comparisons in CI. Review intentional visual changes alongside the guide.
 - [ ] Each new component ships with its intended use, keyboard behavior, states and a real Pulse example. Record breaking token changes and replacements in the changelog.
+
+### Dashboard verification
+
+After the [web setup and build](../README.md), run `PULSE_ZOOM_TEST=1 npm run test:browser` from `web` with Google Chrome installed. The zoom test uses a disposable profile and verifies that a 1440 px window has a 720 CSS px viewport at 200%. Without the flag, the other browser checks still run in Playwright Chromium.
+
+The suite scans the monitor list, invalid creation form, settings, delete confirmation, incident history and expanded Persian guide with axe in light and dark at 360, 768 and 1440 px. It checks overflow, 44 px targets and running animations with reduced motion requested. Computed foreground and background colors, including translucent badge fills, must reach 4.5:1 for text and 3:1 for essential control boundaries and focus rings. The tests include hovered actions and invalid fields.
+
+Seven screenshots use intercepted responses and a fixed clock. Font rendering differs between macOS and Linux, so review the matching platform under `web/tests/screenshots`. For an intended change, inspect the actual image and any diff in `web/test-results` or the CI artifact `dashboard-screenshots` (retained for seven days). Check wrapping, outlines, timeline order and bidirectional text. Update only reviewed cases with `npm run test:browser -- visual.spec.ts -g 'test title' --update-snapshots=all` on the matching platform or copy the reviewed CI actual image to its expected filename. Rerun without update flags.
+
+#### Manual release checks
+
+Record the browser, OS, assistive technology and result in the release review. Automated checks of focus, live-region content and animation state cannot establish spoken output, reading order or perceived motion.
+
+- [ ] Use Tab and Shift+Tab from Skip to content through the filters and actions. Verify focus stays visible at 200% zoom. Submit an empty Add monitor form and hear the error with the first invalid field. Escape should return to Add monitor.
+- [ ] Open Settings and then Delete monitor. Check the confirmation announces the impact. Escape twice should return first to Delete monitor, then to Settings.
+- [ ] With VoiceOver or NVDA and a disposable monitor, use Enter or Space to pause and resume. Listen for the monitor name and returned state once per change. Check that errors are announced and unchanged refreshes stay quiet.
+- [ ] Read the incident timeline in order and expand both guide samples. Check Persian pronunciation, URL direction and UTC times. Inspect wrapping and focus rings in both themes.
+- [ ] Enable reduced motion in the OS. Open and dismiss dialogs, refresh and navigate history. Check for distracting movement and verify that state changes remain clear.
