@@ -69,10 +69,14 @@ jobs:
         env:
           PULSE_TEST_DATABASE_URL: postgres://pulse:pulse-ci-only@127.0.0.1:5433/pulse?sslmode=disable
         run: go test -race -count=1 -v ./internal/api
+      - name: Check local RabbitMQ readiness
+        env:
+          PULSE_RABBITMQ_PASSWORD: pulse-ci-only
+        run: docker compose up -d --wait --wait-timeout 120 rabbitmq
       - name: Show database logs on failure
         if: failure()
         run: docker compose logs db
-      - name: Remove the disposable CI database
+      - name: Remove the disposable CI database and broker
         if: always()
         run: docker compose down --volumes
 

@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "type": "check.request",
+  "event_id": "058ff698-4f79-475e-aae1-268037dd94bf",
+  "emitted_at": "2026-01-01T12:00:00.100Z",
+  "monitor_id": "8f3cfc34-b126-461c-aaa9-6b0ed08283b4",
+  "job_id": 42,
+  "scheduled_at": "2026-01-01T12:00:00Z",
+  "lease_token": "437531a9-73af-4497-8ab8-d399f933d316",
+  "lease_expires_at": "2026-01-01T12:00:15.100Z",
+  "config": {
+    "name": "Checkout API",
+    "url": "http://127.0.0.1:9000/health",
+    "interval_seconds": 30,
+    "timeout_seconds": 5,
+    "expected_status": 200,
+    "failure_threshold": 3
+  }
+}

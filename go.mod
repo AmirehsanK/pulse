@@ -2,7 +2,10 @@ module github.com/AmirehsanK/pulse
 
 go 1.26.0
 
-require github.com/jackc/pgx/v5 v5.14.1
+require (
+	github.com/jackc/pgx/v5 v5.14.1
+	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
+)
 
 require (
 	github.com/jackc/pgpassfile v1.0.0 // indirect

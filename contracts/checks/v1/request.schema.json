@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pulse check request v1",
+  "$ref": "envelope.schema.json",
+  "unevaluatedProperties": false,
+  "required": ["type", "lease_expires_at", "config"],
+  "properties": {
+    "type": { "const": "check.request" },
+    "lease_expires_at": { "$ref": "envelope.schema.json#/$defs/utc" },
+    "config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "url", "interval_seconds", "timeout_seconds", "expected_status", "failure_threshold"],
+      "properties": {
+        "name": { "type": "string", "pattern": "\\S", "not": { "pattern": "\u0000" } },
+        "url": { "type": "string", "format": "uri", "pattern": "^https?://[^/@?#]+([/?][^#]*)?$" },
+        "interval_seconds": { "$ref": "envelope.schema.json#/$defs/positiveInt32", "minimum": 2 },
+        "timeout_seconds": { "$ref": "envelope.schema.json#/$defs/positiveInt32" },
+        "expected_status": { "$ref": "envelope.schema.json#/$defs/httpStatus" },
+        "failure_threshold": { "$ref": "envelope.schema.json#/$defs/positiveInt32" }
+      }
+    }
+  }
+}

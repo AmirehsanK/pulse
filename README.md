@@ -124,6 +124,22 @@ Copy the migration files again before running new migrations or after recreating
 
 The [migration runner](migrations/apply.sql) records applied versions and skips them on subsequent runs. Add each new numbered SQL file to the runner in order, leaving released migrations unchanged. The SQL tests use a transaction and roll back their fixtures. Run `docker compose down` to stop the service and keep the named volume.
 
+### Start the development broker
+
+RabbitMQ is available for local development. Check execution still uses the HTTP lease and result endpoints. The isolated outage and dashboard demos remain independent of the broker.
+
+Keep `POSTGRES_PASSWORD` in `.env` as described above. Set `PULSE_RABBITMQ_PASSWORD` to a separate local password before starting RabbitMQ. Database-only commands still work without it.
+
+```sh
+docker compose up -d --wait --wait-timeout 120 rabbitmq
+docker compose ps rabbitmq
+docker compose exec -T rabbitmq rabbitmq-diagnostics -q check_port_connectivity
+```
+
+The broker publishes AMQP on `127.0.0.1:5672` by default. Set `PULSE_AMQP_PORT` to change the host port. Compose waits for the RabbitMQ application and its listeners. The first boot creates user `pulse` in the default virtual host `/`. The named `rabbitdata` volume keeps broker state across restarts. Changing the password in `.env` does not rotate an existing user. Run `docker compose stop rabbitmq` to stop only the broker.
+
+See the [versioned request and result contracts](contracts/checks/README.md) for message examples, queue ownership, acknowledgment timing, retries and dead-letter routing. Run `go test -v ./contracts/checks/v1` to check the schemas without starting any services.
+
 ### Start the API
 
 Export the values from your local, shell-compatible `.env` file and choose the exact web origins you want to monitor. Only source a file you have reviewed. The API listens on loopback and has no authentication. Keep it local.
@@ -321,7 +337,7 @@ go test -race ./...
 
 The web job checks generated files, TypeScript, fixtures and the production build, then runs browser interactions, axe accessibility scans, contrast checks, Chrome zoom and screenshot comparisons. The browser demo job checks the published port, private settings and real worker results in Chrome, then tears down the project and repeats from an empty database. To run those checks locally with Chrome and web dependencies installed, start an empty browser demo and run `npx playwright test -c demo` from `web`.
 
-The isolated Compose job runs the same outage test as the quickstart, prints service status and logs on failure, and tears down the demo. A separate PostgreSQL job starts Compose on a fresh runner, applies migrations, recreates the container with its original volume, reapplies migrations and runs the SQL and API integration tests. To include the PostgreSQL tests locally, set `PULSE_TEST_DATABASE_URL` to a separate, empty migrated test database and run `go test -count=1 -v ./internal/api`. Integration tests skip when the variable is unset. The claim and result tests require an empty monitor list because they claim any available job.
+The isolated Compose job runs the same outage test as the quickstart, prints service status and logs on failure, and tears down the demo. A separate job checks RabbitMQ readiness and PostgreSQL integration. It starts Compose on a fresh runner, applies migrations, recreates the container with its original volume, reapplies migrations and runs the SQL and API integration tests. To include the PostgreSQL tests locally, set `PULSE_TEST_DATABASE_URL` to a separate, empty migrated test database and run `go test -count=1 -v ./internal/api`. Integration tests skip when the variable is unset. The claim and result tests require an empty monitor list because they claim any available job.
 
 ## Try the offline design guide
 

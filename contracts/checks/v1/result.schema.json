@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pulse check result v1",
+  "$ref": "envelope.schema.json",
+  "unevaluatedProperties": false,
+  "required": ["type", "request_event_id", "finished_at", "outcome"],
+  "properties": {
+    "type": { "const": "check.result" },
+    "request_event_id": { "$ref": "envelope.schema.json#/$defs/uuid" },
+    "finished_at": { "$ref": "envelope.schema.json#/$defs/utc" },
+    "outcome": { "enum": ["success", "failure", "timeout"] },
+    "http_status": { "anyOf": [{ "$ref": "envelope.schema.json#/$defs/httpStatus" }, { "type": "null" }] },
+    "latency_ms": { "type": ["integer", "null"], "minimum": 0, "maximum": 2147483647 },
+    "error_message": { "type": ["string", "null"], "pattern": "\\S", "not": { "type": "string", "pattern": "\u0000" } }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "outcome": { "const": "success" },
+        "http_status": { "type": "integer" },
+        "error_message": { "type": "null" }
+      },
+      "required": ["http_status"]
+    },
+    {
+      "properties": { "outcome": { "const": "failure" } },
+      "anyOf": [
+        { "required": ["http_status"], "properties": { "http_status": { "type": "integer" } } },
+        { "required": ["error_message"], "properties": { "error_message": { "type": "string" } } }
+      ]
+    },
+    {
+      "properties": { "outcome": { "const": "timeout" }, "http_status": { "type": "null" } }
+    }
+  ]
+}
