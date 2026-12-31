@@ -30,6 +30,14 @@ func TestModes(t *testing.T) {
 				t.Fatalf("mode %s returned %d", tc.mode, resp.StatusCode)
 			}
 		}
+		ready, err := s.Client().Get(s.URL + "/ready")
+		if err != nil {
+			t.Fatal(err)
+		}
+		ready.Body.Close()
+		if ready.StatusCode != http.StatusOK {
+			t.Fatalf("readiness in mode %s returned %d", tc.mode, ready.StatusCode)
+		}
 		ctx, cancel := context.WithTimeout(t.Context(), 250*time.Millisecond)
 		req, _ := http.NewRequestWithContext(ctx, "GET", s.URL+"/health", nil)
 		resp, err := s.Client().Do(req)

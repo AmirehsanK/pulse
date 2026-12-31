@@ -99,6 +99,47 @@ jobs:
         if: always()
         run: docker compose -p pulse-demo -f compose.demo.yaml down
 
+  browser-demo:
+    name: Browser demo and isolation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      COMPOSE_PROJECT_NAME: pulse-browser
+      COMPOSE_FILE: compose.demo.yaml:compose.browser.yaml
+      # A developer's exported settings must have no effect on this project.
+      POSTGRES_PASSWORD: ignored-development-password
+      PULSE_DB_PORT: "5433"
+      PULSE_DISCORD_WEBHOOK_URL: https://example.invalid/never-use
+      PULSE_ALLOWED_ORIGINS: https://example.invalid
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install browser test runner
+        run: npm ci --prefix web
+      - name: Build and start from a fresh checkout
+        run: docker compose up -d --build --wait --wait-timeout 120
+      - name: Check browser flows and private services
+        run: cd web && npx playwright test -c demo
+      - name: Recreate the project and repeat the checks
+        run: |
+          docker compose down
+          docker compose up -d --wait --wait-timeout 120
+          cd web && npx playwright test -c demo
+      - name: Show container state and logs on failure
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --no-color --tail=100
+      - name: Stop the browser demo
+        if: always()
+        run: docker compose down
+
   web:
     name: Web app and API contract
     runs-on: ubuntu-latest

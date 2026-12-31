@@ -12,6 +12,9 @@ func handler() http.Handler {
 	var mode atomic.Value
 	mode.Store("ok")
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /ready", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})
 	mux.HandleFunc("PUT /mode/{mode}", func(w http.ResponseWriter, r *http.Request) {
 		switch next := r.PathValue("mode"); next {
 		case "ok", "fail", "timeout":
