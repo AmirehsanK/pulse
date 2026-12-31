@@ -139,6 +139,9 @@ jobs:
       - name: Stop the browser demo
         if: always()
         run: docker compose down
+      - name: Verify dashboard outage, replay, recovery and monitor actions
+        timeout-minutes: 5
+        run: tests/outage/release.sh
 
   web:
     name: Web app and API contract
