@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pulse check envelope v1",
+  "type": "object",
+  "$defs": {
+    "uuid": { "type": "string", "format": "uuid" },
+    "utc": { "type": "string", "format": "date-time", "pattern": "T.*Z$" },
+    "positiveInt32": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+    "httpStatus": { "type": "integer", "minimum": 100, "maximum": 599 }
+  },
+  "required": ["schema_version", "event_id", "emitted_at", "monitor_id", "job_id", "scheduled_at", "lease_token"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "event_id": { "$ref": "#/$defs/uuid" },
+    "emitted_at": { "$ref": "#/$defs/utc" },
+    "monitor_id": { "$ref": "#/$defs/uuid" },
+    "job_id": { "type": "integer", "minimum": 1, "maximum": 9223372036854775807 },
+    "scheduled_at": { "$ref": "#/$defs/utc" },
+    "lease_token": { "$ref": "#/$defs/uuid" }
+  }
+}

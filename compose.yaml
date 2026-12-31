@@ -14,5 +14,30 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+  rabbitmq:
+    image: rabbitmq:4-alpine
+    hostname: pulse-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: pulse
+      RABBITMQ_DEFAULT_PASS: ${PULSE_RABBITMQ_PASSWORD:-}
+    # Require a password only when starting the broker. Existing db-only
+    # commands must still work with a v0.2 .env file.
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        : "$${RABBITMQ_DEFAULT_PASS:?Set PULSE_RABBITMQ_PASSWORD in .env}"
+        exec docker-entrypoint.sh rabbitmq-server
+    ports:
+      - "127.0.0.1:${PULSE_AMQP_PORT:-5672}:5672"
+    volumes:
+      - rabbitdata:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q check_running && rabbitmq-diagnostics -q check_port_connectivity"]
+      interval: 10s
+      timeout: 8s
+      start_period: 15s
+      retries: 6
 volumes:
+  rabbitdata:
   pgdata:
