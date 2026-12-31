@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { checkContrast } from "./contrast";
 
 const light = "rgb(255, 255, 255)";
 const dark = "rgb(18, 28, 48)";
@@ -120,6 +121,7 @@ test("keyboard examples associate errors, show focus and skip busy and disabled 
     const field = card.getByLabel("Endpoint URL");
     await expect(field).toBeFocused();
     await expect(field).toHaveCSS("outline-style", "solid");
+    await checkContrast(page);
     await expect(field).toHaveAttribute("aria-invalid", "true");
     await expect(field).toHaveAccessibleDescription("Enter an endpoint URL.");
     await field.fill("invalid");
@@ -128,6 +130,7 @@ test("keyboard examples associate errors, show focus and skip busy and disabled 
     const button = card.getByRole("button", { name: "Use sample URL" });
     await expect(button).toBeFocused();
     await expect(button).toHaveCSS("outline-style", "solid");
+    await checkContrast(page);
     await page.keyboard.press("Space");
     await expect(field).toHaveValue("https://checkout.example.com/health");
     await expect(field).not.toHaveAttribute("aria-invalid");
@@ -135,44 +138,4 @@ test("keyboard examples associate errors, show focus and skip busy and disabled 
     await expect(card.getByRole("button", { name: "Refresh", exact: true })).toBeDisabled();
     await page.keyboard.press("Tab");
   }
-});
-
-test("badge text, controls, errors and focus rings contrast with both palettes", async ({ page }) => {
-  await page.goto("/design-system");
-  const failures = await page.locator(".specimens").evaluateAll((panels) => {
-    // Composite translucent badge fills over the actual surface before measuring contrast.
-    const ctx = document.createElement("canvas").getContext("2d")!;
-    function luminance(...layers: string[]) {
-      for (const layer of layers) {
-        ctx.fillStyle = layer;
-        ctx.fillRect(0, 0, 1, 1);
-      }
-      const linear = Array.from(ctx.getImageData(0, 0, 1, 1).data, (byte) => {
-        const c = byte / 255;
-        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-      });
-      return 0.2126 * linear[0]! + 0.7152 * linear[1]! + 0.0722 * linear[2]!;
-    }
-    const issues: string[] = [];
-    for (const panel of panels) {
-      const surface = getComputedStyle(panel).backgroundColor;
-      function check(color: string, background: string, minimum: number) {
-        const a = luminance(surface, background);
-        const b = luminance(color);
-        const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-        if (ratio < minimum) issues.push(`${color} on ${background} over ${surface}: ${ratio}`);
-      }
-      for (const element of panel.querySelectorAll(".status, button, input, label, .field span")) {
-        const style = getComputedStyle(element);
-        check(style.color, style.backgroundColor, 4.5);
-        if (element.matches("input")) check(style.borderColor, surface, 3);
-        if (element.matches("input, button:enabled")) {
-          (element as HTMLElement).focus();
-          check(getComputedStyle(element).outlineColor, surface, 3);
-        }
-      }
-    }
-    return issues;
-  });
-  expect(failures).toEqual([]);
 });

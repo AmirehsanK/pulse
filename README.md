@@ -234,6 +234,8 @@ npx playwright install chromium --only-shell
 npm run test:browser
 ```
 
+With Google Chrome installed, run `PULSE_ZOOM_TEST=1 npm run test:browser` to include native 200% zoom as CI does. See the [dashboard verification guide](docs/design-system.md#dashboard-verification) for screenshot review and manual accessibility checks.
+
 To exercise creation, pause, resume, editing and permanent deletion, run `PULSE_LIVE_TEST=1 npm run test:browser -- live.spec.ts` after building, with the API, database, worker and healthy local target running as described above. Each live test creates and removes its own uniquely named monitor. The default browser suite uses intercepted API responses and skips these live tests.
 
 Use `npm start` to serve the production build on port 3000.
@@ -255,7 +257,7 @@ go build ./...
 go test -race ./...
 ```
 
-The web job checks generated files, TypeScript, fixtures and the production build, then runs the design guide and monitor refresh tests in Chromium. The Compose job runs the same outage test as the quickstart, prints service status and logs on failure, and tears down the demo. A separate PostgreSQL job starts Compose on a fresh runner, applies migrations, recreates the container with its original volume, reapplies migrations and runs the SQL and API integration tests. To include the PostgreSQL tests locally, set `PULSE_TEST_DATABASE_URL` to a separate, empty migrated test database and run `go test -count=1 -v ./internal/api`. Integration tests skip when the variable is unset. The claim and result tests require an empty monitor list because they claim any available job.
+The web job checks generated files, TypeScript, fixtures and the production build, then runs browser interactions, axe accessibility scans, contrast checks, Chrome zoom and screenshot comparisons. The Compose job runs the same outage test as the quickstart, prints service status and logs on failure, and tears down the demo. A separate PostgreSQL job starts Compose on a fresh runner, applies migrations, recreates the container with its original volume, reapplies migrations and runs the SQL and API integration tests. To include the PostgreSQL tests locally, set `PULSE_TEST_DATABASE_URL` to a separate, empty migrated test database and run `go test -count=1 -v ./internal/api`. Integration tests skip when the variable is unset. The claim and result tests require an empty monitor list because they claim any available job.
 
 ## Try the offline design guide
 
