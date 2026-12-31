@@ -25,6 +25,7 @@ async function request<T>(url: string, method: string, signal?: AbortSignal, con
     throw new MonitorError(response.status, typeof value?.error === "string"
       ? value : { error: "Monitor request failed" });
   }
+  if (method === "DELETE") throw new Error("Deletion was not confirmed");
   if (!value || typeof value !== "object") throw new Error("Missing monitor response");
   return value;
 }
@@ -32,6 +33,8 @@ async function request<T>(url: string, method: string, signal?: AbortSignal, con
 // Do not replace good readings with an incomplete or malformed success body.
 function validReading(m: Monitor) {
   return m && typeof m.id === "string" && typeof m.name === "string" && typeof m.url === "string"
+    && Number.isInteger(m.interval_seconds) && Number.isInteger(m.timeout_seconds)
+    && Number.isInteger(m.expected_status) && Number.isInteger(m.failure_threshold)
     && typeof m.stale === "boolean" && Number.isInteger(m.consecutive_failures) && m.consecutive_failures >= 0
     && (m.last_checked_at === null || timestamp(m.last_checked_at))
     && (m.last_http_status === null || Number.isInteger(m.last_http_status))
@@ -59,12 +62,15 @@ export const monitorClient = {
   },
   async get(id: string, signal?: AbortSignal) {
     const monitor = await request<Monitor>(path(id), "GET", signal);
-    if (!validReading(monitor)) throw new Error("Invalid monitor response");
+    if (!validReading(monitor) || monitor.id !== id) throw new Error("Invalid monitor response");
     return monitor;
   },
   create: (config: CreateMonitor, signal?: AbortSignal) => write(root, signal, config),
-  update: (id: string, config: UpdateMonitor, signal?: AbortSignal) =>
-    request<Monitor>(path(id), "PATCH", signal, config),
+  async update(id: string, config: UpdateMonitor, signal?: AbortSignal) {
+    const monitor = await request<Monitor>(path(id), "PATCH", signal, config);
+    if (!validReading(monitor) || monitor.id !== id) throw new Error("Invalid monitor response");
+    return monitor;
+  },
   remove: (id: string, signal?: AbortSignal) => request<void>(path(id), "DELETE", signal),
   pause: (id: string, signal?: AbortSignal) => write(path(id) + "/pause", signal),
   resume: (id: string, signal?: AbortSignal) => write(path(id) + "/resume", signal),

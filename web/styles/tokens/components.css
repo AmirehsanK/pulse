@@ -20,4 +20,5 @@
   --field-bg: var(--surface);
   --field-error: var(--down);
   --button-disabled-bg: var(--muted);
+  --button-danger: var(--down);
 }

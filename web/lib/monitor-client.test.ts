@@ -68,3 +68,12 @@ test("history rejects invalid event dates and cursors that cannot advance", asyn
   calls.mock.mockImplementation(async () => Response.json({ ...checks, next_before: 48 }));
   await assert.rejects(client.checks(id, { before: 48 }), /Invalid check history/);
 });
+
+test("settings reject incomplete or mismatched responses and require 204 to confirm deletion", async (t) => {
+  const calls = t.mock.method(globalThis, "fetch", async () => Response.json({ ...monitors.healthy, id: "other" }));
+  await assert.rejects(client.update(id, updateMonitor), /Invalid monitor response/);
+  await assert.rejects(client.get(id), /Invalid monitor response/);
+  calls.mock.mockImplementation(async () => Response.json({ ...monitors.healthy, failure_threshold: undefined }));
+  await assert.rejects(client.update(id, updateMonitor), /Invalid monitor response/);
+  await assert.rejects(client.remove(id), /Deletion was not confirmed/);
+});

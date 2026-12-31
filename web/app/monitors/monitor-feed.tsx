@@ -1,21 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Monitor, MonitorStatus } from "../../lib/api";
 import { monitorClient, MonitorError } from "../../lib/monitor-client";
 import { useFeed } from "../../lib/use-feed";
 import { MonitorRow, Timestamp } from "../../components/monitoring/monitor-row";
 import { Button } from "../../components/ui/button";
 import { Field } from "../../components/ui/field";
-import { CreateDialog } from "./create-dialog";
+import { MonitorDialog } from "./monitor-dialog";
 
 const filters = ["all", "up", "degraded", "down", "unknown", "paused"] as const;
 type Filter = MonitorStatus | "all";
 
 export function MonitorFeed() {
   const { feed, poll } = useFeed(monitorClient.list);
-  const [creating, setCreating] = useState(false);
+  const [dialog, setDialog] = useState<"create" | Monitor>();
+  const addButton = useRef<HTMLButtonElement>(null);
   const [pending, setPending] = useState<string>();
   const [failure, setFailure] = useState("");
   const [notice, setNotice] = useState("");
@@ -44,6 +45,13 @@ export function MonitorFeed() {
       : [monitor, ...records], navigator.onLine);
     setFailure("");
     setNotice(`${monitor.name} is now ${monitor.status}.`);
+  }
+
+  function deleted(monitor: Monitor) {
+    poll.current?.reconcile((records) => records.filter((m) => m.id !== monitor.id), navigator.onLine);
+    setFailure("");
+    setNotice(`${monitor.name} was permanently deleted.`);
+    addButton.current?.focus();
   }
 
   async function toggle(monitor: Monitor) {
@@ -76,13 +84,14 @@ export function MonitorFeed() {
             </svg>
             {phase === "refreshing" ? "Refreshing…" : "Refresh"}
           </Button>
-          <Button disabled={!data || offline || !!pending} onClick={() => setCreating(true)}>
+          <Button ref={addButton} disabled={!data || offline || !!pending} onClick={() => setDialog("create")}>
             <span aria-hidden="true">+</span> Add monitor
           </Button>
         </div>
       </div>
-      {creating && <CreateDialog offline={offline} onClose={() => setCreating(false)}
-        onCreated={(monitor) => { reset(); accept(monitor); }} />}
+      {dialog && <MonitorDialog monitor={dialog === "create" ? undefined : dialog} offline={offline}
+        onClose={() => setDialog(undefined)} onDeleted={deleted}
+        onSaved={(monitor) => { reset(); accept(monitor); }} />}
       <div role="status">
         {phase === "refreshing" && !data && <p>Loading monitors…</p>}
         {(offline || phase === "failed") && (
@@ -116,6 +125,8 @@ export function MonitorFeed() {
               <div className="actions">
                 <Link href={`/monitors/${encodeURIComponent(monitor.id)}`} prefetch={false}
                   aria-label={`History for ${monitor.name}`}>History</Link>
+                <Button secondary disabled={offline || !!pending} aria-label={`Settings for ${monitor.name}`}
+                  onClick={() => setDialog(monitor)}>Settings</Button>
                 <Button secondary busy={pending === monitor.id} disabled={offline || !!pending}
                   aria-label={`${monitor.status === "paused" ? "Resume" : "Pause"} ${monitor.name}`}
                   onClick={() => toggle(monitor)}>

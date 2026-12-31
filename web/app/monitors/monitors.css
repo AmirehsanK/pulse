@@ -38,16 +38,16 @@
   color: var(--field-error);
   overflow-wrap: anywhere;
 }
-.create-dialog {
+.monitor-dialog {
   inline-size: min(520px, 94vw);
   max-block-size: 90dvh;
   padding: var(--panel-padding);
 }
-.create-dialog::backdrop { background: var(--dialog-backdrop); }
-.create-dialog p { margin-block: var(--space-2) var(--space-4); }
-.create-dialog fieldset { min-inline-size: 0; border: 0; padding: 0; }
-.timing { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
-.create-dialog .actions { justify-content: end; margin-block-start: var(--space-5); }
+.monitor-dialog::backdrop { background: var(--dialog-backdrop); }
+.monitor-dialog p { margin-block: var(--space-2) var(--space-4); }
+.monitor-dialog fieldset { min-inline-size: 0; border: 0; padding: 0; }
+.timing { display: grid; align-items: start; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.monitor-dialog .actions { justify-content: end; margin-block-start: var(--space-5); }
 @media (max-width: 620px) {
   .filters { display: grid; grid-template-columns: repeat(3, 1fr); inline-size: 100%; }
   .filters button, .actions button { padding-inline: var(--space-2); }
@@ -60,3 +60,17 @@
   .timing { grid-template-columns: 1fr; gap: 0; }
 }
 .monitor-feed input::placeholder { color: var(--muted); opacity: 1; }
+.monitor-dialog { overflow-wrap: anywhere; }
+.delete-action {
+  border-block-start: 1px solid var(--line);
+  margin-block-start: var(--space-4);
+  padding-block-start: var(--space-4);
+}
+.delete-action .pulse-button.secondary:enabled {
+  color: var(--button-danger);
+  border-color: currentColor;
+}
+.confirm-delete .pulse-button:not(.secondary):enabled {
+  color: var(--surface);
+  background: var(--button-danger);
+}

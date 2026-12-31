@@ -40,6 +40,8 @@ Use the system sans stack and a Persian-capable fallback such as Tahoma. Reserve
 
 The [guide](../web/app/design-system/page.tsx) and [live list](../web/app/monitors/monitor-feed.tsx) share the [monitor row](../web/components/monitoring/monitor-row.tsx), [badge, button and field](../web/components/ui/). The guide uses generated OpenAPI snapshots of the same monitor, keyed by example name because they share an ID. The live list uses Go responses keyed by monitor ID. Keep polling and connection errors outside the row so an overdue check and a disconnected browser remain distinct.
 
+The [monitor dialog](../web/app/monitors/monitor-dialog.tsx) shares fields and validation between creation and editing. Keep deletion outside the save form. Focus Cancel first in the confirmation dialog. Escape returns to Delete monitor and preserves the draft. After deletion, focus Add monitor because the original settings control is gone.
+
 ## 4. Go contract and display rules
 
 The Go API owns status transitions. The worker reports observations. The notification process delivers queued alerts. The browser renders the API status and never increments counters itself. Use a documented HTTP contract and generate TypeScript types from it.

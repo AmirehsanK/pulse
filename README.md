@@ -205,6 +205,12 @@ Open [Monitors](http://127.0.0.1:3000/monitors) and choose **Add monitor**. With
 
 Search by name or URL. Each status count reflects the search before the status filter is applied. **Pause** stops scheduling checks. **Resume** makes the monitor due immediately. New and resumed monitors are **Unknown** until Go records a check. The page refreshes ten seconds after each request finishes. **Last successful refresh** records when the browser received the list. **Last check** and **Check overdue** come from Go. A failed refresh keeps the previous results and retries automatically. Going offline stops polling until the browser reconnects. To check this, switch the browser offline and back online while the page is open.
 
+Choose **Settings** to change a monitor’s name, endpoint, timing, expected HTTP status (100–599) or failure threshold. Changing the URL or expected status retires the pending check. Enabled monitors are due immediately and return to Unknown unless an incident is open. Paused monitors stay paused. Only a successful check resolves an open incident.
+
+The dashboard checks for configuration changes before saving or deleting. If another client changed the settings, copy any draft you want to keep, close the dialog, refresh and reopen it. Only edited fields are sent. The API has no version precondition, so a concurrent write between the check and save can still win.
+
+**Delete monitor** opens a second dialog naming the saved monitor. Escape or **Cancel** returns to the draft. **Permanently delete** removes the monitor, checks, incidents and alerts. This cannot be undone.
+
 Open **History** on a monitor to see the last ten checks and its incident timeline in UTC. **Load older checks** follows the API cursor and keeps the displayed checks fixed while the timeline refreshes. **Back to latest** restores the live list. A dash means missing latency. A timeout reached the deadline, while a transport error occurred without an HTTP response.
 
 **Confirmed duration** starts at incident opening and ends at recovery. For open incidents it uses the browser time at the last successful refresh. In the [six-check example](#what-counts-as-an-outage), the first failure occurs at 12:00:30 UTC, the incident opens at 12:01:30 and recovery occurs at 12:02:30. The confirmed duration is one minute. Compare the [light and dark timelines](http://127.0.0.1:3000/design-system#timeline) without running an outage.
@@ -228,7 +234,7 @@ npx playwright install chromium --only-shell
 npm run test:browser
 ```
 
-To exercise the real create, pause and resume flow, run `PULSE_LIVE_TEST=1 npm run test:browser -- live.spec.ts` after building, with the API, database, worker and healthy local target running as described above. The test creates a uniquely named monitor and removes it in cleanup. The default browser suite uses intercepted API responses and skips this live test.
+To exercise creation, pause, resume, editing and permanent deletion, run `PULSE_LIVE_TEST=1 npm run test:browser -- live.spec.ts` after building, with the API, database, worker and healthy local target running as described above. Each live test creates and removes its own uniquely named monitor. The default browser suite uses intercepted API responses and skips these live tests.
 
 Use `npm start` to serve the production build on port 3000.
 
