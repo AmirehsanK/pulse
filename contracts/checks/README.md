@@ -1,6 +1,6 @@
 # RabbitMQ check contracts
 
-This is the v1 wire contract for distributed checks. The current worker still claims and submits over HTTP. [#12](https://github.com/AmirehsanK/pulse/issues/12) will connect the services and declare the topology. [#13](https://github.com/AmirehsanK/pulse/issues/13) will exercise broker failures.
+Set `PULSE_AMQP_URL` on the API and workers to enable this contract. Both declare the same durable topology on connection so startup order is flexible. Without the variable the API and workers use HTTP. See the [setup instructions](../../README.md#run-distributed-checks).
 
 ## Messages
 

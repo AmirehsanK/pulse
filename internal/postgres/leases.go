@@ -30,40 +30,44 @@ LIMIT 1 FOR UPDATE OF m SKIP LOCKED`
 func (s Store) ClaimCheck(ctx context.Context) (monitor.Lease, error) {
 	var l monitor.Lease
 	err := pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
-		var pending *int64
-		c := &l.Config
-		err := tx.QueryRow(ctx, pickCheck).Scan(&l.MonitorID, &c.Name, &c.URL, &c.IntervalSeconds,
-			&c.TimeoutSeconds, &c.ExpectedStatus, &c.FailureThreshold, &pending)
-		if err != nil {
-			return err
-		}
+		return claim(ctx, tx, &l)
+	})
+	return l, err
+}
 
-		// Recheck ownership in the write statement: another transaction may
-		// have committed between the candidate snapshot and the row lock.
-		leaseSeconds := int64(c.TimeoutSeconds) + submissionGraceSeconds
-		var row pgx.Row
-		if pending == nil {
-			row = tx.QueryRow(ctx, `
+func claim(ctx context.Context, tx pgx.Tx, l *monitor.Lease) error {
+	var pending *int64
+	c := &l.Config
+	err := tx.QueryRow(ctx, pickCheck).Scan(&l.MonitorID, &c.Name, &c.URL, &c.IntervalSeconds,
+		&c.TimeoutSeconds, &c.ExpectedStatus, &c.FailureThreshold, &pending)
+	if err != nil {
+		return err
+	}
+
+	// Recheck ownership in the write statement: another transaction may
+	// have committed between the candidate snapshot and the row lock.
+	leaseSeconds := int64(c.TimeoutSeconds) + submissionGraceSeconds
+	var row pgx.Row
+	if pending == nil {
+		row = tx.QueryRow(ctx, `
 				INSERT INTO check_jobs (monitor_id,scheduled_at,lease_expires_at)
 				SELECT id,next_check_at,clock_timestamp() + $2::bigint * interval '1 second'
 				FROM monitors WHERE id=$1 AND status <> 'paused' AND next_check_at <= statement_timestamp()
 				ON CONFLICT DO NOTHING
 				RETURNING id,scheduled_at,lease_token::text,lease_expires_at`, l.MonitorID, leaseSeconds)
-		} else {
-			row = tx.QueryRow(ctx, `
-				UPDATE check_jobs SET lease_token=gen_random_uuid(),
+	} else {
+		row = tx.QueryRow(ctx, `
+				UPDATE check_jobs SET lease_token=gen_random_uuid(), request_id=NULL, pending_request=NULL,
 				    lease_expires_at=clock_timestamp() + $2::bigint * interval '1 second'
 				WHERE id=$1 AND completed_at IS NULL AND lease_expires_at <= clock_timestamp()
 				RETURNING id,scheduled_at,lease_token::text,lease_expires_at`, *pending, leaseSeconds)
-		}
-		return row.Scan(&l.JobID, &l.ScheduledAt, &l.LeaseToken, &l.LeaseExpiresAt)
-	})
-	if err != nil {
-		return monitor.Lease{}, err
+	}
+	if err := row.Scan(&l.JobID, &l.ScheduledAt, &l.LeaseToken, &l.LeaseExpiresAt); err != nil {
+		return err
 	}
 	l.ScheduledAt = l.ScheduledAt.UTC()
 	l.LeaseExpiresAt = l.LeaseExpiresAt.UTC()
-	return l, nil
+	return nil
 }
 
 // CompleteLease verifies ownership and advances the schedule. The caller
@@ -85,7 +89,7 @@ func CompleteLease(ctx context.Context, tx pgx.Tx, jobID int64, token string) er
 	// start time. A late completion skips missed intervals instead of backfilling.
 	tag, err := tx.Exec(ctx, `
 		WITH finished AS (
-			UPDATE check_jobs SET completed_at=clock_timestamp()
+			UPDATE check_jobs SET completed_at=clock_timestamp(), pending_request=NULL
 			WHERE id=$1 AND lease_token::text=$2 AND completed_at IS NULL
 			  AND lease_expires_at > clock_timestamp()
 			RETURNING monitor_id,scheduled_at,completed_at

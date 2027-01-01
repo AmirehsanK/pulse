@@ -24,6 +24,16 @@ type server struct {
 
 // NewHandler keeps the health probe available even without database settings.
 func NewHandler(db *pgxpool.Pool, allowed target.Origins) http.Handler {
+	return newHandler(db, allowed, true)
+}
+
+// NewDistributedHandler keeps the notification endpoints but disables HTTP
+// check claims and submissions when RabbitMQ owns check delivery.
+func NewDistributedHandler(db *pgxpool.Pool, allowed target.Origins) http.Handler {
+	return newHandler(db, allowed, false)
+}
+
+func newHandler(db *pgxpool.Pool, allowed target.Origins, httpChecks bool) http.Handler {
 	s := server{postgres.Store{DB: db}, allowed}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
@@ -41,8 +51,10 @@ func NewHandler(db *pgxpool.Pool, allowed target.Origins) http.Handler {
 		mux.HandleFunc("POST /internal/v1/notifications/{id}/result", unavailable)
 		return mux
 	}
-	mux.HandleFunc("POST /internal/v1/checks/claim", s.claim)
-	mux.HandleFunc("POST /internal/v1/checks/{job}/result", s.result)
+	if httpChecks {
+		mux.HandleFunc("POST /internal/v1/checks/claim", s.claim)
+		mux.HandleFunc("POST /internal/v1/checks/{job}/result", s.result)
+	}
 	mux.HandleFunc("POST /internal/v1/notifications/claim", s.claimNotification)
 	mux.HandleFunc("POST /internal/v1/notifications/{id}/result", s.reportNotification)
 	mux.HandleFunc("POST /api/v1/monitors", s.create)

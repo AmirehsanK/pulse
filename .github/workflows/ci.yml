@@ -73,6 +73,11 @@ jobs:
         env:
           PULSE_RABBITMQ_PASSWORD: pulse-ci-only
         run: docker compose up -d --wait --wait-timeout 120 rabbitmq
+      - name: Exercise the scheduler and two competing worker processes
+        env:
+          PULSE_TEST_DATABASE_URL: postgres://pulse:pulse-ci-only@127.0.0.1:5433/pulse?sslmode=disable
+          PULSE_TEST_AMQP_URL: amqp://pulse:pulse-ci-only@127.0.0.1:5672/
+        run: go test -race -count=1 -v -timeout 90s ./tests/distributed
       - name: Show database logs on failure
         if: failure()
         run: docker compose logs db

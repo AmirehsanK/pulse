@@ -12,3 +12,8 @@
 !tests/outage/**
 !tests/webhook/
 !tests/webhook/**
+!contracts/
+!contracts/checks/
+!contracts/checks/v1/
+!contracts/checks/v1/*.go
+!contracts/checks/v1/*.schema.json

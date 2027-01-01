@@ -30,7 +30,7 @@ func (s server) result(w http.ResponseWriter, r *http.Request) {
 	}
 	err = s.store.RecordResult(r.Context(), job, body.LeaseToken, body.Result)
 	switch {
-	case errors.Is(err, postgres.ErrStaleLease):
+	case errors.Is(err, postgres.ErrStaleLease), errors.Is(err, postgres.ErrWrongRequest):
 		writeError(w, 409, "inactive lease or conflicting result")
 	case errors.Is(err, postgres.ErrOutcomeMismatch):
 		writeError(w, 400, err.Error())

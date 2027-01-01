@@ -8,6 +8,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/AmirehsanK/pulse/internal/broker"
 	"github.com/AmirehsanK/pulse/internal/target"
 	"github.com/AmirehsanK/pulse/internal/worker"
 )
@@ -29,5 +30,10 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	log.Printf("Starting Pulse worker with %d slots", *concurrency)
-	worker.New("http://127.0.0.1:8080", allowed).Run(ctx, *concurrency)
+	w := worker.New("http://127.0.0.1:8080", allowed)
+	if addr := os.Getenv("PULSE_AMQP_URL"); addr != "" {
+		broker.Work(ctx, addr, *concurrency, w.Probe)
+		return
+	}
+	w.Run(ctx, *concurrency)
 }
