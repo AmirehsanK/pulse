@@ -3,6 +3,16 @@ import { monitors } from "../lib/fixtures";
 
 const api = "/api/v1/monitors";
 
+test("an overdue first check stays Unknown without a reading", async ({ page }) => {
+  await page.route(api, (route) => route.fulfill({ json: [monitors.overdueFirstCheck] }));
+  await page.goto("/monitors");
+  const row = page.getByRole("article");
+  await expect(row.getByText("Check overdue")).toBeVisible();
+  await expect(row.locator(".status")).toHaveText("? Unknown");
+  await expect(row.locator("dd")).toHaveText(["—", "—", "—", "0"]);
+  await expect(page.getByRole("status")).toBeEmpty();
+});
+
 test("Go staleness leaves Up intact and does not imply a disconnected browser", async ({ page }) => {
   await page.route(api, (route) => route.fulfill({ json: [monitors.staleSuccess] }));
   await page.goto("/monitors");

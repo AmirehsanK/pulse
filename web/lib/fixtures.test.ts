@@ -30,6 +30,7 @@ test("a new monitor has no observation", () => {
   assert.equal(monitor.last_http_status, null);
   assert.equal(monitor.latency_ms, null);
   assert.equal(monitor.stale, false);
+  assert.deepEqual(monitors.overdueFirstCheck, { ...monitor, stale: true });
 });
 
 test("a timeout counts as a failure without an HTTP status", () => {

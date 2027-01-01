@@ -225,6 +225,22 @@ paths:
                     latency_ms: null
                     active_incident_id: null
                     stale: false
+                overdueFirstCheck:
+                  value:
+                    id: a171cd2b-f496-4901-afcc-7573a21c5b40
+                    name: Checkout API
+                    url: https://checkout.example.com/health
+                    interval_seconds: 30
+                    timeout_seconds: 5
+                    expected_status: 200
+                    failure_threshold: 3
+                    status: unknown
+                    consecutive_failures: 0
+                    last_checked_at: null
+                    last_http_status: null
+                    latency_ms: null
+                    active_incident_id: null
+                    stale: true
                 healthy:
                   value:
                     id: a171cd2b-f496-4901-afcc-7573a21c5b40
@@ -483,7 +499,7 @@ components:
         active_incident_id: {type: string, format: uuid, nullable: true}
         stale:
           type: boolean
-          description: A non-paused monitor has a previous result and its next check is overdue by more than one interval plus the timeout.
+          description: True for an enabled monitor when database time is strictly later than the next scheduled check plus one interval and the timeout. This includes the first check. Missing results do not change status or count as failures.
     Result:
       type: object
       additionalProperties: false

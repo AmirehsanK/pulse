@@ -103,11 +103,13 @@ test("both palettes show five distinct badges and preserve missing and stale obs
     const icons = await badges.locator('[aria-hidden="true"]').allTextContents();
     expect(new Set(icons).size).toBe(5);
     const rows = page.locator(`#rows ~ .pair ${panel} article`);
-    await expect(rows).toHaveCount(6);
+    await expect(rows).toHaveCount(7);
     await expect(rows.first().locator("dd")).toHaveText(["—", "—", "—", "0"]);
     const timeout = rows.filter({ hasText: "Degraded" });
     await expect(timeout.locator("dd")).toHaveText(["2026-01-01 12:01:30 UTC", "—", "—", "1"]);
-    await expect(rows.filter({ hasText: "Check overdue" }).locator(".status")).toHaveText("✓ Up");
+    const overdue = rows.filter({ hasText: "Check overdue" });
+    await expect(overdue.locator(".status")).toHaveText(["? Unknown", "✓ Up"]);
+    await expect(overdue.first().locator("dd")).toHaveText(["—", "—", "—", "0"]);
   }
 });
 

@@ -276,7 +276,7 @@ export interface components {
             latency_ms: number | null;
             /** Format: uuid */
             active_incident_id: string | null;
-            /** @description A non-paused monitor has a previous result and its next check is overdue by more than one interval plus the timeout. */
+            /** @description True for an enabled monitor when database time is strictly later than the next scheduled check plus one interval and the timeout. This includes the first check. Missing results do not change status or count as failures. */
             stale: boolean;
         };
         /**

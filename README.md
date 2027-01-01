@@ -296,7 +296,11 @@ npm run dev
 
 Open [Monitors](http://127.0.0.1:3000/monitors) and choose **Add monitor**. With the local stack above, use `http://127.0.0.1:9000/health`. Enter a name and a check interval of at least two seconds. The timeout must be positive and shorter than the interval. Press Enter to create or Escape to cancel. Go enforces the trusted origins. A rejected request keeps your entries.
 
-Search by name or URL. Each status count reflects the search before the status filter is applied. **Pause** stops scheduling checks. **Resume** makes the monitor due immediately. New and resumed monitors are **Unknown** until Go records a check. The page refreshes ten seconds after each request finishes. **Last successful refresh** records when the browser received the list. **Last check** and **Check overdue** come from Go. A failed refresh keeps the previous results and retries automatically. Going offline stops polling until the browser reconnects. To check this, switch the browser offline and back online while the page is open.
+Search by name or URL. Each status count reflects the search before the status filter is applied. **Pause** stops scheduling checks. **Resume** makes the monitor due immediately. New and resumed monitors are **Unknown** until Go records a check. The page refreshes ten seconds after each request finishes. **Last successful refresh** records when the browser received the list. **Last check** and **Check overdue** come from Go.
+
+An enabled monitor is overdue once the scheduled time plus one interval and the timeout has passed. For example, a first check due at 12:00:00 UTC with a 30-second interval and a 5-second timeout is overdue only after 12:00:35 UTC. Until a result arrives, the monitor stays **Unknown** with no reading and zero failures. A later missed check preserves the last recorded state.
+
+A failed refresh keeps the previous results and retries automatically. Going offline stops polling until the browser reconnects. To check this, switch the browser offline and back online while the page is open.
 
 Choose **Settings** to change a monitor’s name, endpoint, timing, expected HTTP status (100–599) or failure threshold. Changing the URL or expected status retires the pending check. Enabled monitors are due immediately and return to Unknown unless an incident is open. Paused monitors stay paused. Only a successful check resolves an open incident.
 

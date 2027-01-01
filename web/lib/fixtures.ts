@@ -28,6 +28,22 @@ export const monitors = {
     "active_incident_id": null,
     "stale": false
   },
+  "overdueFirstCheck": {
+    "id": "a171cd2b-f496-4901-afcc-7573a21c5b40",
+    "name": "Checkout API",
+    "url": "https://checkout.example.com/health",
+    "interval_seconds": 30,
+    "timeout_seconds": 5,
+    "expected_status": 200,
+    "failure_threshold": 3,
+    "status": "unknown",
+    "consecutive_failures": 0,
+    "last_checked_at": null,
+    "last_http_status": null,
+    "latency_ms": null,
+    "active_incident_id": null,
+    "stale": true
+  },
   "healthy": {
     "id": "a171cd2b-f496-4901-afcc-7573a21c5b40",
     "name": "Checkout API",

@@ -17,7 +17,7 @@ const selectMonitor = `
 SELECT m.id::text, m.name, m.url, m.interval_seconds, m.timeout_seconds,
        m.expected_status, m.failure_threshold, m.status, m.consecutive_failures,
        r.checked_at, r.http_status, r.latency_ms, i.id::text,
-       m.status <> 'paused' AND r.checked_at IS NOT NULL AND
+       m.status <> 'paused' AND
        now() > m.next_check_at + m.interval_seconds * interval '1 second'
                                + m.timeout_seconds * interval '1 second'
 FROM monitors m
