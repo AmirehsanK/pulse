@@ -151,7 +151,7 @@ Run `go run ./cmd/api` with the database environment loaded as below. Run `go ru
 
 PostgreSQL owns the schedule. The API stores the exact request with its lease before publishing. After a restart it resends unconfirmed requests until confirmed or expired. An expired job gets a fresh lease. Workers may probe more than once after an interrupted handoff. Only the API records results, and a job can affect history and incidents once. Pausing or changing the URL or expected status retires the active job. Resume schedules a fresh check.
 
-For the integration test, point `PULSE_TEST_DATABASE_URL` at an empty migrated test database and `PULSE_TEST_AMQP_URL` at an isolated, empty RabbitMQ virtual host. Run `go test -race -count=1 -v -timeout 90s ./tests/distributed`. The test starts two worker processes and leaves durable queues in the test vhost. Never share these services with a running preview.
+For the integration test, point `PULSE_TEST_DATABASE_URL` at an empty migrated test database and `PULSE_TEST_AMQP_URL` at an isolated, empty RabbitMQ virtual host. Run `go test -race -count=1 -v -timeout 120s ./tests/distributed`. The suite starts real workers and leaves durable queues in the test vhost. [Reproduce worker crashes, result replays and exhausted retries](tests/distributed/README.md) with disposable services. Never share these services with a running preview.
 
 See the [versioned request and result contracts](contracts/checks/README.md) for message examples, queue ownership, acknowledgment timing, retries and dead-letter routing. Run `go test -v ./contracts/checks/v1` to check the schemas without starting any services.
 

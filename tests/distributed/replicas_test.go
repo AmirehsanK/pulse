@@ -19,17 +19,40 @@ import (
 	"github.com/AmirehsanK/pulse/internal/target"
 )
 
-func TestCompetingWorkers(t *testing.T) {
+func brokerURL(t *testing.T) string {
+	t.Helper()
 	url := os.Getenv("PULSE_TEST_AMQP_URL")
 	if url == "" {
 		t.Skip("set PULSE_TEST_AMQP_URL to a disposable RabbitMQ vhost")
 	}
-	s := database(t)
+	return url
+}
+
+func buildWorker(t *testing.T) string {
+	t.Helper()
 	bin := filepath.Join(t.TempDir(), "worker")
 	if out, err := exec.CommandContext(t.Context(), "go", "build", "-race", "-o", bin, "../../cmd/worker").CombinedOutput(); err != nil {
 		t.Fatalf("build worker: %s", out)
 	}
 
+	return bin
+}
+
+func startWorker(t *testing.T, ctx context.Context, bin, url, origin string) *exec.Cmd {
+	t.Helper()
+	cmd := exec.CommandContext(ctx, bin, "-concurrency=1")
+	cmd.Env = []string{"PULSE_AMQP_URL=" + url, "PULSE_ALLOWED_ORIGINS=" + origin}
+	cmd.Stderr = os.Stderr
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	return cmd
+}
+
+func TestCompetingWorkers(t *testing.T) {
+	url := brokerURL(t)
+	s := database(t)
+	bin := buildWorker(t)
 	started := make(chan string, 2)
 	release := make(chan struct{})
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -70,12 +93,7 @@ func TestCompetingWorkers(t *testing.T) {
 	var group sync.WaitGroup
 	defer func() { cancel(); group.Wait() }()
 	for range 2 {
-		cmd := exec.CommandContext(ctx, bin, "-concurrency=1")
-		cmd.Env = []string{"PULSE_AMQP_URL=" + url, "PULSE_ALLOWED_ORIGINS=" + server.URL}
-		cmd.Stderr = os.Stderr
-		if err := cmd.Start(); err != nil {
-			t.Fatal(err)
-		}
+		cmd := startWorker(t, ctx, bin, url, server.URL)
 		group.Go(func() {
 			if err := cmd.Wait(); ctx.Err() == nil {
 				t.Errorf("worker exited early: %v", err)
