@@ -96,7 +96,7 @@ docs/design-system.md          this plan
 ### PR 1 • Define the contract and foundations
 
 - [x] Write the Go transition tests first. Exercise a threshold of one and a threshold of three. Replaying a job ID must not increment the streak twice.
-- [x] Add [OpenAPI examples](../contracts/openapi.yaml) for all five states. Include timeout, never checked, and a stale last success.
+- [x] Add [OpenAPI examples](../contracts/openapi.yaml) for all five states. Include a timeout, a first check both on time and overdue, and a stale last success.
 - [x] Build the guide shell with anchor navigation, theme switch, paired previews and a Persian RTL fixture. Define the three token layers. Persist the theme preference only after explicit selection.
 
 ### PR 2 • Build the first usable screen

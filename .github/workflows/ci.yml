@@ -68,7 +68,7 @@ jobs:
       - name: Exercise the HTTP API against PostgreSQL
         env:
           PULSE_TEST_DATABASE_URL: postgres://pulse:pulse-ci-only@127.0.0.1:5433/pulse?sslmode=disable
-        run: go test -race -count=1 -v ./internal/api
+        run: go test -race -count=1 -v -p 1 ./internal/api ./internal/postgres
       - name: Check local RabbitMQ readiness
         env:
           PULSE_RABBITMQ_PASSWORD: pulse-ci-only
