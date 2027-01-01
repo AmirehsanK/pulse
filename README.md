@@ -169,6 +169,16 @@ go run ./cmd/api
 
 The example origin is the local test server below. For your own targets, set a comma-separated list such as `https://api.example.com,http://127.0.0.1:9000`. Scheme, hostname and explicit port must match. URLs may include paths and query strings. Credentials and fragments are rejected. An empty list permits no new targets. The API stores the URL without contacting it.
 
+### Inspect monitoring health
+
+With the API running, use `curl -sS http://127.0.0.1:8080/api/v1/system/status`. This read-only endpoint reports a UTC sample from the responding API process. It makes one aggregate PostgreSQL query and reads local session state. It never sends a probe. Use `GET /health` to check whether the process responds.
+
+- **Database** is `available` when the query succeeds. If the database is unconfigured, the query fails or the one-second budget expires, the API returns HTTP 200 with `database: unavailable` and three null measurements. HTTP 200 only confirms that the API returned a sample.
+- **Enabled and overdue** counts exclude paused monitors. The deadline is the next scheduled check plus one interval and the timeout, including for the first check. The oldest age counts whole seconds beyond that deadline. An empty or fully paused fleet reports three zeros. An age of zero can also mean less than one second overdue, so check the count.
+- **Broker sessions** are `not_applicable` in HTTP mode. In RabbitMQ mode the scheduler publisher becomes connected after channel setup and the result consumer after subscription. Both can disconnect and recover independently. These are the last locally known session states. A network interruption may take time to detect. Neither session proves a worker is running, and overdue checks alone cannot diagnose a cause.
+
+The [OpenAPI contract](contracts/openapi.yaml) includes complete and partial examples. No RabbitMQ management plugin is needed.
+
 ### Try the monitor API
 
 In a second terminal, create a monitor and copy its returned UUID into `id`.

@@ -54,9 +54,10 @@ func main() {
 			log.Fatal("Distributed checks require PostgreSQL")
 		}
 		store := postgres.Store{DB: db}
-		go broker.Schedule(context.Background(), addr, store)
-		go broker.Collect(context.Background(), addr, store)
-		handler = api.NewDistributedHandler(db, allowed)
+		var sessions broker.Sessions
+		go sessions.Schedule(context.Background(), addr, store)
+		go sessions.Collect(context.Background(), addr, store)
+		handler = api.NewDistributedHandler(db, allowed, sessions.Connected)
 	} else {
 		handler = api.NewHandler(db, allowed)
 	}

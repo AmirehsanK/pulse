@@ -24,21 +24,25 @@ type server struct {
 
 // NewHandler keeps the health probe available even without database settings.
 func NewHandler(db *pgxpool.Pool, allowed target.Origins) http.Handler {
-	return newHandler(db, allowed, true)
+	return newHandler(db, allowed, nil)
 }
 
 // NewDistributedHandler keeps the notification endpoints but disables HTTP
 // check claims and submissions when RabbitMQ owns check delivery.
-func NewDistributedHandler(db *pgxpool.Pool, allowed target.Origins) http.Handler {
-	return newHandler(db, allowed, false)
+func NewDistributedHandler(db *pgxpool.Pool, allowed target.Origins, sessions SessionStatus) http.Handler {
+	if sessions == nil {
+		panic("distributed checks require session status")
+	}
+	return newHandler(db, allowed, sessions)
 }
 
-func newHandler(db *pgxpool.Pool, allowed target.Origins, httpChecks bool) http.Handler {
+func newHandler(db *pgxpool.Pool, allowed target.Origins, sessions SessionStatus) http.Handler {
 	s := server{postgres.Store{DB: db}, allowed}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
+	mux.HandleFunc("GET /api/v1/system/status", s.systemStatus(sessions))
 	if db == nil {
 		unavailable := func(w http.ResponseWriter, _ *http.Request) {
 			writeError(w, 503, "monitor database is not configured")
@@ -51,7 +55,7 @@ func newHandler(db *pgxpool.Pool, allowed target.Origins, httpChecks bool) http.
 		mux.HandleFunc("POST /internal/v1/notifications/{id}/result", unavailable)
 		return mux
 	}
-	if httpChecks {
+	if sessions == nil {
 		mux.HandleFunc("POST /internal/v1/checks/claim", s.claim)
 		mux.HandleFunc("POST /internal/v1/checks/{job}/result", s.result)
 	}

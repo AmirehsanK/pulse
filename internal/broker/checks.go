@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	checks "github.com/AmirehsanK/pulse/contracts/checks/v1"
@@ -16,11 +17,28 @@ import (
 	amqp "github.com/rabbitmq/amqp091-go"
 )
 
+// Sessions tracks the API's two independent AMQP channels. The zero value
+// reports both disconnected until each session has finished its setup.
+type Sessions struct {
+	publisher, consumer atomic.Pointer[amqp.Channel]
+}
+
+func (b *Sessions) Connected() (publisher, consumer bool) {
+	p, c := b.publisher.Load(), b.consumer.Load()
+	return p != nil && !p.IsClosed(), c != nil && !c.IsClosed()
+}
+
 // Schedule and Collect run independently so that backpressure on requests
 // never prevents the API from committing incoming results.
-func Schedule(ctx context.Context, url string, store postgres.Store) {
+func (b *Sessions) Schedule(ctx context.Context, url string, store postgres.Store) {
 	run(ctx, url, "scheduler", func(ctx context.Context, s *session) error {
+		b.publisher.Store(s.ch)
+		defer b.publisher.Store(nil)
+		// A closed idle channel must reconnect even when no publish is due.
 		for ctx.Err() == nil {
+			if s.ch.IsClosed() {
+				return amqp.ErrClosed
+			}
 			d, err := store.NextDispatch(ctx)
 			if errors.Is(err, pgx.ErrNoRows) {
 				select {
@@ -44,9 +62,9 @@ func Schedule(ctx context.Context, url string, store postgres.Store) {
 	})
 }
 
-func Collect(ctx context.Context, url string, store postgres.Store) {
+func (b *Sessions) Collect(ctx context.Context, url string, store postgres.Store) {
 	run(ctx, url, "result consumer", func(ctx context.Context, s *session) error {
-		return s.consume(ctx, checks.ResultKey, func(d amqp.Delivery) error {
+		return s.consume(ctx, checks.ResultKey, &b.consumer, func(d amqp.Delivery) error {
 			r, err := checks.DecodeResult(d.Body)
 			if err != nil || d.MessageId != r.ID || d.CorrelationId != r.RequestID {
 				return d.Reject(false)
@@ -91,7 +109,7 @@ func Work(ctx context.Context, url string, concurrency int, probe Probe) {
 	for range concurrency {
 		slots.Go(func() {
 			run(ctx, url, "worker", func(ctx context.Context, s *session) error {
-				return s.consume(ctx, checks.RequestKey, func(d amqp.Delivery) error {
+				return s.consume(ctx, checks.RequestKey, nil, func(d amqp.Delivery) error {
 					req, err := checks.DecodeRequest(d.Body)
 					if err != nil || req.ID != d.MessageId {
 						return d.Reject(false)

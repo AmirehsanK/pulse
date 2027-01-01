@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"sync/atomic"
 	"time"
 
 	checks "github.com/AmirehsanK/pulse/contracts/checks/v1"
@@ -112,13 +113,17 @@ func (s *session) publish(ctx context.Context, ex, key string, msg amqp.Publishi
 	}
 }
 
-func (s *session) consume(ctx context.Context, key string, handle func(amqp.Delivery) error) error {
+func (s *session) consume(ctx context.Context, key string, active *atomic.Pointer[amqp.Channel], handle func(amqp.Delivery) error) error {
 	if err := s.ch.Qos(1, 0, false); err != nil {
 		return err
 	}
 	deliveries, err := s.ch.ConsumeWithContext(ctx, "pulse."+key, "", false, false, false, false, nil)
 	if err != nil {
 		return err
+	}
+	if active != nil {
+		active.Store(s.ch)
+		defer active.Store(nil)
 	}
 	log.Printf("consuming %s", key)
 	for d := range deliveries {

@@ -22,6 +22,45 @@ paths:
                 required: [status]
                 properties:
                   status: {type: string, enum: [ok]}
+  /api/v1/system/status:
+    get:
+      operationId: getSystemStatus
+      summary: Read check scheduling and API session diagnostics
+      description: |
+        Returns a fresh aggregate sample without probing targets or the broker.
+        A connected API session does not prove that a worker is available.
+        A delayed check does not establish its cause or change target status.
+        Use GET /health for process liveness.
+      responses:
+        '200':
+          description: |
+            Full or partial sample. When PostgreSQL is unconfigured, unavailable
+            or exceeds the one-second query budget, database is unavailable and
+            all three measurements are null. Session state remains independent.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemStatus'}
+              examples:
+                idle:
+                  value:
+                    sampled_at: '2027-01-01T12:00:00Z'
+                    transport: http
+                    database: available
+                    scheduler_publisher: not_applicable
+                    result_consumer: not_applicable
+                    enabled_monitors: 0
+                    overdue_monitors: 0
+                    oldest_overdue_seconds: 0
+                partial:
+                  value:
+                    sampled_at: '2027-01-01T12:00:00Z'
+                    transport: rabbitmq
+                    database: unavailable
+                    scheduler_publisher: disconnected
+                    result_consumer: connected
+                    enabled_monitors: null
+                    overdue_monitors: null
+                    oldest_overdue_seconds: null
   /internal/v1/checks/claim:
     post:
       operationId: claimCheck
@@ -454,6 +493,40 @@ components:
             properties:
               error: {type: string}
   schemas:
+    SystemStatus:
+      type: object
+      additionalProperties: false
+      required: [sampled_at, transport, database, scheduler_publisher, result_consumer, enabled_monitors, overdue_monitors, oldest_overdue_seconds]
+      properties:
+        sampled_at: {type: string, format: date-time, description: UTC time when the API assembled the response.}
+        transport: {type: string, enum: [http, rabbitmq]}
+        database: {type: string, enum: [available, unavailable], description: Whether the schedule query succeeded.}
+        scheduler_publisher:
+          type: string
+          enum: [connected, disconnected, not_applicable]
+          description: Open publisher channel with confirms enabled. Inapplicable in HTTP mode.
+        result_consumer:
+          type: string
+          enum: [connected, disconnected, not_applicable]
+          description: Open result channel with a registered consumer. Inapplicable in HTTP mode.
+        enabled_monitors:
+          type: integer
+          format: int64
+          minimum: 0
+          nullable: true
+          description: Number of non-paused monitors.
+        overdue_monitors:
+          type: integer
+          format: int64
+          minimum: 0
+          nullable: true
+          description: Enabled monitors past the stale deadline including overdue first checks.
+        oldest_overdue_seconds:
+          type: integer
+          format: int64
+          minimum: 0
+          nullable: true
+          description: Whole seconds past the earliest overdue deadline. Zero when none are overdue or less than a second has elapsed.
     Config:
       type: object
       minProperties: 1
