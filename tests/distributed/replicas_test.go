@@ -70,7 +70,8 @@ func TestCompetingWorkers(t *testing.T) {
 	defer server.Close()
 	unblock := sync.OnceFunc(func() { close(release) })
 	defer unblock()
-	handler := api.NewDistributedHandler(s.DB, target.Origins{server.URL: true})
+	var sessions broker.Sessions
+	handler := api.NewDistributedHandler(s.DB, target.Origins{server.URL: true}, sessions.Connected)
 	claim := httptest.NewRecorder()
 	handler.ServeHTTP(claim, httptest.NewRequest("POST", "/internal/v1/checks/claim", nil))
 	if claim.Code != 404 {
@@ -104,8 +105,8 @@ func TestCompetingWorkers(t *testing.T) {
 	if _, err := s.NextDispatch(ctx); err != nil {
 		t.Fatal(err)
 	}
-	group.Go(func() { broker.Collect(ctx, url, s) })
-	group.Go(func() { broker.Schedule(ctx, url, s) })
+	group.Go(func() { sessions.Collect(ctx, url, s) })
+	group.Go(func() { sessions.Schedule(ctx, url, s) })
 
 	// Neither one-slot worker can take the other's job before release.
 	seen := map[string]bool{}

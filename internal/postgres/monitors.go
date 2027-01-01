@@ -11,15 +11,37 @@ import (
 
 type Store struct{ DB *pgxpool.Pool }
 
+// Shared by individual readings and the fleet summary. Keep both intervals
+// separate to avoid overflowing int32 when adding large settings.
+const checkDeadline = `m.next_check_at + m.interval_seconds * interval '1 second'
+                     + m.timeout_seconds * interval '1 second'`
+
+type Fleet struct {
+	Enabled, Overdue, OldestOverdueSeconds int64
+}
+
+// FleetStatus samples the enabled schedule in one snapshot, including
+// monitors without observations. An empty fleet has three measured zeros.
+func (s Store) FleetStatus(ctx context.Context) (Fleet, error) {
+	var f Fleet
+	err := s.DB.QueryRow(ctx, `
+        WITH enabled AS (
+            SELECT `+checkDeadline+` AS deadline FROM monitors m WHERE m.status <> 'paused'
+        )
+        SELECT count(*), count(*) FILTER (WHERE deadline < now()),
+               greatest(0, floor(extract(epoch FROM now() - min(deadline))))::bigint
+        FROM enabled`).
+		Scan(&f.Enabled, &f.Overdue, &f.OldestOverdueSeconds)
+	return f, err
+}
+
 // Only completed observations appear here. A missing result never changes
 // the last known status. Staleness is independent of the incident lifecycle.
 const selectMonitor = `
 SELECT m.id::text, m.name, m.url, m.interval_seconds, m.timeout_seconds,
        m.expected_status, m.failure_threshold, m.status, m.consecutive_failures,
        r.checked_at, r.http_status, r.latency_ms, i.id::text,
-       m.status <> 'paused' AND
-       now() > m.next_check_at + m.interval_seconds * interval '1 second'
-                               + m.timeout_seconds * interval '1 second'
+       m.status <> 'paused' AND now() > ` + checkDeadline + `
 FROM monitors m
 LEFT JOIN incidents i ON i.monitor_id = m.id AND i.resolved_at IS NULL
 LEFT JOIN LATERAL (

@@ -78,6 +78,45 @@ jobs:
           PULSE_TEST_DATABASE_URL: postgres://pulse:pulse-ci-only@127.0.0.1:5433/pulse?sslmode=disable
           PULSE_TEST_AMQP_URL: amqp://pulse:pulse-ci-only@127.0.0.1:5672/
         run: go test -race -count=1 -v -timeout 120s ./tests/distributed
+      - name: Verify idle session recovery and partial system status
+        shell: bash
+        env:
+          PULSE_AMQP_URL: amqp://pulse:pulse-ci-only@127.0.0.1:5672/
+          PULSE_RABBITMQ_PASSWORD: pulse-ci-only
+        run: |
+          go build -o "$RUNNER_TEMP/pulse-api" ./cmd/api
+          "$RUNNER_TEMP/pulse-api" &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          base=http://127.0.0.1:8080
+          await_sessions() {
+            local end=$((SECONDS + 30))
+            while (( SECONDS < end )); do
+              if curl -fs --max-time 2 "$base/api/v1/system/status" |
+                jq -e --arg state "$1" '
+                  .transport == "rabbitmq" and .database == "available" and
+                  .enabled_monitors == 0 and .overdue_monitors == 0 and
+                  .scheduler_publisher == $state and .result_consumer == $state' >/dev/null; then
+                echo "Idle publisher and consumer $1"
+                return 0
+              fi
+              sleep 0.25
+            done
+            echo "Timed out waiting for idle sessions to be $1"
+            return 1
+          }
+          await_sessions connected
+          docker compose stop rabbitmq
+          await_sessions disconnected
+          docker compose start rabbitmq
+          await_sessions connected
+          docker compose stop db
+          curl -fsS --max-time 2 "$base/health" | jq -e '.status == "ok"'
+          curl -fsS --max-time 2 "$base/api/v1/system/status" | jq -e '
+            .database == "unavailable" and .enabled_monitors == null and
+            .overdue_monitors == null and .oldest_overdue_seconds == null'
+          docker compose start db
+          await_sessions connected
       - name: Show database logs on failure
         if: failure()
         run: docker compose logs db

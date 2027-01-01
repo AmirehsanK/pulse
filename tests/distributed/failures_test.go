@@ -89,8 +89,9 @@ func TestDistributedOutage(t *testing.T) {
 	defer pool.Close()
 	var group sync.WaitGroup
 	defer func() { cancel(); group.Wait() }()
-	group.Go(func() { broker.Schedule(ctx, url, s) })
-	group.Go(func() { broker.Collect(ctx, url, postgres.Store{DB: pool}) })
+	var sessions broker.Sessions
+	group.Go(func() { sessions.Schedule(ctx, url, s) })
+	group.Go(func() { sessions.Collect(ctx, url, postgres.Store{DB: pool}) })
 
 	victim := startWorker(t, ctx, bin, url, target.URL)
 	defer func() {

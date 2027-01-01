@@ -1,5 +1,6 @@
 import type { operations } from "./schema";
 
+export type SystemStatus = operations["getSystemStatus"]["responses"][200]["content"]["application/json"];
 export type Monitor = operations["getMonitor"]["responses"][200]["content"]["application/json"];
 export type MonitorStatus = Monitor["status"];
 export type IncidentHistory = operations["listIncidents"]["responses"][200]["content"]["application/json"];
