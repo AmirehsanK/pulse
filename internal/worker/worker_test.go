@@ -60,7 +60,7 @@ func TestProbe(t *testing.T) {
 			})
 			c := lease(url).Config
 			c.ExpectedStatus = tc.expected
-			got, err := New("", target.Origins{url: true}).probe(t.Context(), c)
+			got, err := New("", target.Origins{url: true}).Probe(t.Context(), c)
 			if err != nil || got.Validate() != nil || got.Outcome != tc.outcome || got.LatencyMS == nil {
 				t.Fatalf("got %+v, %v", got, err)
 			}
@@ -85,7 +85,7 @@ func TestRejectUntrustedAndNeverFollowRedirect(t *testing.T) {
 	if err := w.check(t.Context(), lease(forbidden)); err == nil {
 		t.Fatal("accepted untrusted job")
 	}
-	got, err := w.probe(t.Context(), lease(trusted).Config)
+	got, err := w.Probe(t.Context(), lease(trusted).Config)
 	if err != nil || got.Outcome != "failure" || got.HTTPStatus == nil || *got.HTTPStatus != 302 || hits.Load() != 0 {
 		t.Fatalf("redirect result %+v, %v, forbidden hits %d", got, err, hits.Load())
 	}

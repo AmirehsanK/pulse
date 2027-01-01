@@ -126,7 +126,7 @@ The [migration runner](migrations/apply.sql) records applied versions and skips 
 
 ### Start the development broker
 
-RabbitMQ is available for local development. Check execution still uses the HTTP lease and result endpoints. The isolated outage and dashboard demos remain independent of the broker.
+RabbitMQ enables distributed checks. HTTP remains the default. The isolated outage and dashboard demos remain independent of the broker.
 
 Keep `POSTGRES_PASSWORD` in `.env` as described above. Set `PULSE_RABBITMQ_PASSWORD` to a separate local password before starting RabbitMQ. Database-only commands still work without it.
 
@@ -137,6 +137,21 @@ docker compose exec -T rabbitmq rabbitmq-diagnostics -q check_port_connectivity
 ```
 
 The broker publishes AMQP on `127.0.0.1:5672` by default. Set `PULSE_AMQP_PORT` to change the host port. Compose waits for the RabbitMQ application and its listeners. The first boot creates user `pulse` in the default virtual host `/`. The named `rabbitdata` volume keeps broker state across restarts. Changing the password in `.env` does not rotate an existing user. Run `docker compose stop rabbitmq` to stop only the broker.
+
+### Run distributed checks
+
+Apply the migrations through version 4 using the database instructions above. Stop existing API and worker processes before switching transports. Start the local test target described below. In the API terminal and two separate worker terminals, set the same trusted origins and AMQP URL. Replace PASSWORD with the percent-encoded RabbitMQ password and adjust the port if needed. Keep credentials out of version control.
+
+```sh
+export PULSE_ALLOWED_ORIGINS=http://127.0.0.1:9000
+export PULSE_AMQP_URL='amqp://pulse:PASSWORD@127.0.0.1:5672/'
+```
+
+Run `go run ./cmd/api` with the database environment loaded as below. Run `go run ./cmd/worker -concurrency 1` in each worker terminal. Each slot uses one connection and accepts one outstanding request. Workers need no database credentials. Use the same monitor API or dashboard as in HTTP mode. The private HTTP check routes are disabled while the broker is enabled.
+
+PostgreSQL owns the schedule. The API stores the exact request with its lease before publishing. After a restart it resends unconfirmed requests until confirmed or expired. An expired job gets a fresh lease. Workers may probe more than once after an interrupted handoff. Only the API records results, and a job can affect history and incidents once. Pausing or changing the URL or expected status retires the active job. Resume schedules a fresh check.
+
+For the integration test, point `PULSE_TEST_DATABASE_URL` at an empty migrated test database and `PULSE_TEST_AMQP_URL` at an isolated, empty RabbitMQ virtual host. Run `go test -race -count=1 -v -timeout 90s ./tests/distributed`. The test starts two worker processes and leaves durable queues in the test vhost. Never share these services with a running preview.
 
 See the [versioned request and result contracts](contracts/checks/README.md) for message examples, queue ownership, acknowledgment timing, retries and dead-letter routing. Run `go test -v ./contracts/checks/v1` to check the schemas without starting any services.
 

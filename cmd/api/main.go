@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/AmirehsanK/pulse/internal/api"
+	"github.com/AmirehsanK/pulse/internal/broker"
+	"github.com/AmirehsanK/pulse/internal/postgres"
 	"github.com/AmirehsanK/pulse/internal/target"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -46,9 +48,21 @@ func main() {
 	} else {
 		log.Print("Monitor API disabled. Set POSTGRES_PASSWORD to connect to the development database.")
 	}
+	var handler http.Handler
+	if addr := os.Getenv("PULSE_AMQP_URL"); addr != "" {
+		if db == nil {
+			log.Fatal("Distributed checks require PostgreSQL")
+		}
+		store := postgres.Store{DB: db}
+		go broker.Schedule(context.Background(), addr, store)
+		go broker.Collect(context.Background(), addr, store)
+		handler = api.NewDistributedHandler(db, allowed)
+	} else {
+		handler = api.NewHandler(db, allowed)
+	}
 	server := &http.Server{
 		Addr:              "127.0.0.1:8080",
-		Handler:           http.NewCrossOriginProtection().Handler(api.NewHandler(db, allowed)),
+		Handler:           http.NewCrossOriginProtection().Handler(handler),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      20 * time.Second,

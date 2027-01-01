@@ -8,6 +8,7 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY cmd/ cmd/
 COPY internal/ internal/
+COPY contracts/ contracts/
 COPY tests/ tests/
 ENV CGO_ENABLED=0
 RUN go build -trimpath -o /out/ ./cmd/... ./tests/webhook && \

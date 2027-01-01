@@ -106,7 +106,7 @@ func (s Store) Edit(ctx context.Context, id string, edit func(*monitor.Config) e
 }
 
 func retireJob(ctx context.Context, tx pgx.Tx, id string) error {
-	_, err := tx.Exec(ctx, `UPDATE check_jobs SET completed_at=clock_timestamp()
+	_, err := tx.Exec(ctx, `UPDATE check_jobs SET completed_at=clock_timestamp(), pending_request=NULL
 		WHERE monitor_id=$1 AND completed_at IS NULL`, id)
 	return err
 }

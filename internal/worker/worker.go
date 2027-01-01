@@ -105,7 +105,7 @@ func (w *Worker) check(ctx context.Context, job monitor.Lease) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	result, err := w.probe(ctx, job.Config)
+	result, err := w.Probe(ctx, job.Config)
 	if err != nil {
 		return fmt.Errorf("job %d: %w", job.JobID, err)
 	}
@@ -115,7 +115,7 @@ func (w *Worker) check(ctx context.Context, job monitor.Lease) error {
 	return w.submit(ctx, job.JobID, monitor.Submission{LeaseToken: job.LeaseToken, Result: result})
 }
 
-func (w *Worker) probe(ctx context.Context, c monitor.Config) (monitor.Result, error) {
+func (w *Worker) Probe(ctx context.Context, c monitor.Config) (monitor.Result, error) {
 	if err := w.allowed.Validate(c.URL); err != nil {
 		return monitor.Result{}, err
 	}

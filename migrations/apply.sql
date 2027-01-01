@@ -26,4 +26,10 @@ SELECT NOT EXISTS (SELECT FROM schema_migrations WHERE version = 3) AS pending \
     INSERT INTO schema_migrations (version) VALUES (3);
 \endif
 
+SELECT NOT EXISTS (SELECT FROM schema_migrations WHERE version = 4) AS pending \gset
+\if :pending
+    \ir 004_dispatch.sql
+    INSERT INTO schema_migrations (version) VALUES (4);
+\endif
+
 COMMIT;

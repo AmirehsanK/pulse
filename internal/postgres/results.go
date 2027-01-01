@@ -71,18 +71,19 @@ func (s Store) RecordResult(ctx context.Context, job int64, token string, r moni
 func verifyReplay(ctx context.Context, tx pgx.Tx, job int64, token string, r monitor.Result) error {
 	var same bool
 	err := tx.QueryRow(ctx, `
-		SELECT EXISTS (
-		    SELECT FROM check_jobs j JOIN check_results r ON r.job_id=j.id
-		    WHERE j.id=$1 AND j.lease_token::text=$2 AND r.outcome=$3
-		      AND r.http_status IS NOT DISTINCT FROM $4
+		SELECT r.outcome=$3 AND r.http_status IS NOT DISTINCT FROM $4
 		      AND r.latency_ms IS NOT DISTINCT FROM $5
 		      AND r.error_message IS NOT DISTINCT FROM $6
-		)`, job, token, r.Outcome, r.HTTPStatus, r.LatencyMS, r.ErrorMessage).Scan(&same)
+		FROM check_jobs j JOIN check_results r ON r.job_id=j.id
+		WHERE j.id=$1 AND j.lease_token::text=$2`, job, token, r.Outcome, r.HTTPStatus, r.LatencyMS, r.ErrorMessage).Scan(&same)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrStaleLease
+	}
 	if err != nil {
 		return err
 	}
 	if !same {
-		return ErrStaleLease
+		return ErrWrongRequest
 	}
 	return nil
 }
